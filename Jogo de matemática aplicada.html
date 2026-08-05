@@ -1,0 +1,707 @@
+!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aritmética de Aventuras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* bg-gray-900 */
+            color: #f7fafc; /* text-gray-100 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #game-container {
+            background-color: #2d3748; /* bg-gray-800 */
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+        }
+
+        #scene-area {
+            height: 150px;
+            background-color: #4a5568; /* bg-gray-700 */
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 10px 20px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #718096;
+        }
+
+        /* Personagem */
+        .character {
+            font-size: 4rem;
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        .hero {
+            transform: translateX(0);
+        }
+
+        .monster {
+            font-size: 4rem;
+            animation: bounce 2s infinite;
+        }
+
+        /* Animação de ataque */
+        @keyframes attackAnim {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(50px); }
+            100% { transform: translateX(0); }
+        }
+
+        .attacking {
+            animation: attackAnim 0.3s ease;
+        }
+
+        /* Animação de dano no monstro */
+        @keyframes hurtAnim {
+            0% { opacity: 1; transform: scale(1); filter: grayscale(0%);}
+            50% { opacity: 0.5; transform: scale(0.9); filter: grayscale(100%) sepia(100%) hue-rotate(-50deg) saturate(500%);} /* Efeito de piscar vermelho */
+            100% { opacity: 1; transform: scale(1); filter: grayscale(0%);}
+        }
+        .hurt {
+            animation: hurtAnim 0.5s ease;
+        }
+        
+        /* Animação de morte do monstro */
+        @keyframes dieAnim {
+            0% { transform: scale(1) translateY(0); opacity: 1; }
+            100% { transform: scale(0.1) translateY(50px); opacity: 0; }
+        }
+        .dying {
+            animation: dieAnim 0.8s forwards;
+        }
+
+        /* Feedback de Erro: Tremor da Tela */
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .shake-error {
+            animation: shakeAnim 0.4s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Área do problema */
+        #problem-container {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1.5rem 0;
+            letter-spacing: 2px;
+            color: #edf2f7;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #answer-input {
+            font-size: 1.5rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 2px solid #4a5568;
+            background-color: #1a202c;
+            color: white;
+            text-align: center;
+            width: 150px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #answer-input:focus {
+            border-color: #63b3ed; /* blue-300 */
+        }
+
+        #submit-btn {
+            background-color: #4299e1; /* blue-500 */
+            color: white;
+            font-size: 1.25rem;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        #submit-btn:hover {
+            background-color: #3182ce; /* blue-600 */
+        }
+        #submit-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* Barra de Vida / Tempo */
+        .status-bar-container {
+            width: 100%;
+            height: 12px;
+            background-color: #4a5568;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #timer-bar {
+            height: 100%;
+            background-color: #48bb78; /* green-500 */
+            width: 100%;
+            transition: width 1s linear, background-color 0.3s;
+        }
+
+        .status-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            color: #a0aec0;
+            margin-bottom: 1rem;
+        }
+
+        /* Mensagens */
+        #message-area {
+            min-height: 24px;
+            margin-top: 1rem;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        .text-green { color: #48bb78; }
+        .text-red { color: #f56565; }
+
+        /* Telas de Início/Fim */
+        .overlay-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(26, 32, 44, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            z-index: 20;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Estatísticas */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            background: #2d3748;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #4a5568;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <!-- Tela Inicial -->
+        <div id="start-screen" class="overlay-screen">
+            <h1 class="text-4xl font-bold mb-4 text-blue-400">Aritmética de Aventuras</h1>
+            <p class="mb-6 text-gray-300 max-w-sm text-center">Resolva as equações antes que o tempo acabe para derrotar os monstros. A cada acerto, você ataca! Se errar ou o tempo acabar, o monstro foge e você perde uma vida.</p>
+            
+            <div class="mb-6 w-full max-w-xs text-left">
+                <label class="block text-gray-400 text-sm font-bold mb-2" for="difficulty">Dificuldade:</label>
+                <select id="difficulty" class="shadow border rounded w-full py-2 px-3 text-gray-100 bg-gray-700 leading-tight focus:outline-none focus:shadow-outline border-gray-600">
+                    <option value="easy">Fácil (Adição/Subtração básica)</option>
+                    <option value="medium" selected>Médio (Soma/Sub/Mult até 12)</option>
+                    <option value="hard">Difícil (Todas as operações avançadas)</option>
+                </select>
+            </div>
+
+            <button id="start-btn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded shadow-lg transition duration-200">
+                Iniciar Aventura
+            </button>
+        </div>
+
+        <!-- Tela de Fim de Jogo -->
+        <div id="game-over-screen" class="overlay-screen hidden">
+            <h2 id="end-title" class="text-3xl font-bold mb-4">Fim de Jogo</h2>
+            
+            <div class="stats-grid">
+                <div class="text-gray-400">Monstros Derrotados:</div>
+                <div id="score-display" class="font-bold text-white text-right">0</div>
+                
+                <div class="text-gray-400">Acertos:</div>
+                <div id="correct-display" class="font-bold text-green-400 text-right">0</div>
+                
+                <div class="text-gray-400">Erros:</div>
+                <div id="wrong-display" class="font-bold text-red-400 text-right">0</div>
+            </div>
+
+            <div class="flex gap-4 mt-4">
+                <button id="restart-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded shadow transition duration-200">
+                    Jogar Novamente
+                </button>
+                <button id="view-errors-btn" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded shadow transition duration-200 hidden">
+                    Ver Erros
+                </button>
+            </div>
+
+            <!-- Painel de Erros -->
+            <div id="errors-panel" class="hidden mt-4 bg-gray-800 p-4 rounded w-full max-w-sm max-h-48 overflow-y-auto border border-gray-600 shadow-inner">
+                <h3 class="text-lg font-bold text-yellow-400 mb-2 border-b border-gray-600 pb-1">Registro de Erros:</h3>
+                <ul id="errors-list" class="text-sm text-left text-gray-300 space-y-2 mt-2">
+                    <!-- Erros aparecerão aqui -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Cabeçalho do Jogo (Vidas, Nível, Pontos) -->
+        <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700">
+            <div class="text-lg">
+                <span class="text-gray-400">Vidas:</span> 
+                <span id="lives-display" class="font-bold text-red-400">❤️❤️❤️</span>
+            </div>
+            <div class="text-lg font-bold text-blue-300">
+                Nível <span id="level-display">1</span>
+            </div>
+            <div class="text-lg">
+                <span class="text-gray-400">Score:</span> 
+                <span id="points-display" class="font-bold">0</span>
+            </div>
+        </div>
+
+        <!-- Cena da Batalha -->
+        <div id="scene-area">
+            <div id="hero" class="character hero">🧙‍♂️</div>
+            
+            <!-- Elementos de cenário (opcional) -->
+            <div class="absolute bottom-2 left-1/4 text-gray-500 text-2xl">🌱</div>
+            <div class="absolute bottom-4 right-1/3 text-gray-600 text-xl">🪨</div>
+
+            <div id="monster" class="character monster">👾</div>
+        </div>
+
+        <!-- Timer -->
+        <div class="status-labels">
+            <span>Tempo Restante</span>
+            <span id="time-text">10s</span>
+        </div>
+        <div class="status-bar-container">
+            <div id="timer-bar"></div>
+        </div>
+
+        <!-- O Problema Matemático -->
+        <div id="problem-container">
+            <span id="num1">5</span> <span id="operator">+</span> <span id="num2">3</span> = ?
+        </div>
+
+        <!-- Controles de Resposta -->
+        <form id="answer-form" class="flex justify-center mt-6">
+            <input type="number" id="answer-input" autocomplete="off" placeholder="?" required autofocus>
+            <button type="submit" id="submit-btn">Atacar!</button>
+        </form>
+
+        <div id="message-area">Prepare-se!</div>
+
+    </div>
+
+    <script>
+        // --- Elementos da UI ---
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const difficultySelect = document.getElementById('difficulty');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const heroEl = document.getElementById('hero');
+        const monsterEl = document.getElementById('monster');
+        const timerBar = document.getElementById('timer-bar');
+        const timeText = document.getElementById('time-text');
+        
+        const num1El = document.getElementById('num1');
+        const num2El = document.getElementById('num2');
+        const operatorEl = document.getElementById('operator');
+        
+        const answerForm = document.getElementById('answer-form');
+        const answerInput = document.getElementById('answer-input');
+        const messageArea = document.getElementById('message-area');
+        
+        const livesDisplay = document.getElementById('lives-display');
+        const levelDisplay = document.getElementById('level-display');
+        const pointsDisplay = document.getElementById('points-display');
+        
+        // Elementos de Estatística Final
+        const endTitle = document.getElementById('end-title');
+        const scoreDisplay = document.getElementById('score-display');
+        const correctDisplay = document.getElementById('correct-display');
+        const wrongDisplay = document.getElementById('wrong-display');
+        const viewErrorsBtn = document.getElementById('view-errors-btn');
+        const errorsPanel = document.getElementById('errors-panel');
+        const errorsList = document.getElementById('errors-list');
+
+        // --- Estado do Jogo ---
+        let gameState = {
+            isRunning: false,
+            lives: 3,
+            score: 0,
+            level: 1,
+            correctAnswers: 0,
+            wrongAnswers: 0,
+            currentProblem: { num1: 0, num2: 0, operator: '+', answer: 0 },
+            timeLeft: 0,
+            maxTime: 10,
+            timerInterval: null,
+            difficulty: 'medium',
+            errorLog: []
+        };
+
+        // Emojis de Monstros
+        const monsters = ['👾', '🧟', '🧛', '👹', '👺', '👻', '🦇', '🕷️', '🦂', '🐉'];
+
+        // --- STREAMING_CHUNK:Definindo lógica de geração de equações matemáticas... ---
+        
+        function generateProblem() {
+            let n1, n2, operator, answer;
+            let levelMultiplier = Math.floor(gameState.level / 3) + 1; // Aumenta um pouco a complexidade a cada 3 níveis
+
+            const ops = getOperatorsForDifficulty(gameState.difficulty);
+            operator = ops[Math.floor(Math.random() * ops.length)];
+
+            switch (operator) {
+                case '+':
+                    n1 = getRandomInt(1, 10 * levelMultiplier);
+                    n2 = getRandomInt(1, 10 * levelMultiplier);
+                    answer = n1 + n2;
+                    break;
+                case '-':
+                    // Garantir resultado positivo para simplificar
+                    let a = getRandomInt(5, 15 * levelMultiplier);
+                    let b = getRandomInt(1, a); 
+                    n1 = a;
+                    n2 = b;
+                    answer = n1 - n2;
+                    break;
+                case 'x':
+                    let maxMult = gameState.difficulty === 'easy' ? 5 : (gameState.difficulty === 'medium' ? 12 : 20);
+                    n1 = getRandomInt(2, maxMult);
+                    n2 = getRandomInt(2, 10);
+                    answer = n1 * n2;
+                    break;
+                case '÷':
+                    // Para divisão exata, gerar multiplicação primeiro
+                    let divisor = getRandomInt(2, 10);
+                    let quotient = getRandomInt(2, 10 * (levelMultiplier > 2 ? 2 : 1));
+                    n1 = divisor * quotient;
+                    n2 = divisor;
+                    answer = quotient;
+                    break;
+            }
+
+            gameState.currentProblem = { num1: n1, num2: n2, operator: operator, answer: answer };
+            updateProblemUI();
+        }
+
+        function getOperatorsForDifficulty(diff) {
+            if (diff === 'easy') return ['+', '-'];
+            if (diff === 'medium') return ['+', '-', 'x'];
+            return ['+', '-', 'x', '÷']; // hard
+        }
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function updateProblemUI() {
+            num1El.textContent = gameState.currentProblem.num1;
+            num2El.textContent = gameState.currentProblem.num2;
+            operatorEl.textContent = gameState.currentProblem.operator;
+            
+            // Reseta estilos visuais do input de resposta
+            answerInput.disabled = false;
+            answerInput.classList.remove('bg-red-900', 'text-white', 'border-red-500');
+            answerInput.value = '';
+            answerInput.focus();
+        }
+
+        // --- STREAMING_CHUNK:Definindo lógica de timer, animações e ciclo principal... ---
+
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            
+            // Ajustar tempo baseado no nível e dificuldade
+            let baseTime = gameState.difficulty === 'easy' ? 15 : (gameState.difficulty === 'medium' ? 12 : 10);
+            // Reduz o tempo ligeiramente a cada nível, até um mínimo
+            gameState.maxTime = Math.max(5, baseTime - (gameState.level * 0.2)); 
+            gameState.timeLeft = gameState.maxTime;
+            
+            updateTimerUI();
+
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft -= 0.1; // Atualiza a cada 100ms para barra suave
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    handleTimeOut();
+                } else {
+                    updateTimerUI();
+                }
+            }, 100);
+        }
+
+        function updateTimerUI() {
+            const percentage = (gameState.timeLeft / gameState.maxTime) * 100;
+            timerBar.style.width = `${Math.max(0, percentage)}%`;
+            timeText.textContent = `${Math.ceil(gameState.timeLeft)}s`;
+
+            // Mudar cor se tempo estiver acabando
+            if (percentage < 30) {
+                timerBar.style.backgroundColor = '#f56565'; // red-500
+            } else if (percentage < 60) {
+                timerBar.style.backgroundColor = '#ecc94b'; // yellow-500
+            } else {
+                timerBar.style.backgroundColor = '#48bb78'; // green-500
+            }
+        }
+
+        function handleTimeOut() {
+            gameState.wrongAnswers++;
+            logError('tempo');
+            showErrorFeedback('tempo');
+            processDamage();
+        }
+
+        //
+        answerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!gameState.isRunning) return;
+            
+            // Impede cliques repetidos enquanto exibe o feedback de erro
+            if (answerInput.disabled) return; 
+
+            const userAnswer = parseInt(answerInput.value, 10);
+            
+            if (isNaN(userAnswer)) return;
+
+            clearInterval(gameState.timerInterval); // Para o timer ao responder
+
+            if (userAnswer === gameState.currentProblem.answer) {
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer();
+            }
+        });
+
+        function logError(reason) {
+            gameState.errorLog.push({
+                problem: `${gameState.currentProblem.num1} ${gameState.currentProblem.operator} ${gameState.currentProblem.num2}`,
+                correctAnswer: gameState.currentProblem.answer,
+                userAnswer: reason === 'tempo' ? 'Tempo esgotado' : answerInput.value
+            });
+        }
+
+        function showErrorFeedback(motivo) {
+            // Efeito visual de tremor na tela
+            const gameContainer = document.getElementById('game-container');
+            gameContainer.classList.add('shake-error');
+            setTimeout(() => gameContainer.classList.remove('shake-error'), 400);
+
+            // Apenas bloqueia a entrada e mostra feedback visual
+            answerInput.disabled = true;
+            answerInput.classList.add('bg-red-900', 'text-white', 'border-red-500');
+
+            if (motivo === 'tempo') {
+                showMessage(`Tempo esgotado!`, 'text-red');
+            } else {
+                showMessage(`Errou!`, 'text-red');
+            }
+        }
+
+        function handleCorrectAnswer() {
+            gameState.correctAnswers++;
+            gameState.score++;
+            updateStatsUI();
+            
+            // Animar herói atacando
+            heroEl.classList.add('attacking');
+            setTimeout(() => heroEl.classList.remove('attacking'), 300);
+
+            // Animar monstro tomando dano e morrendo
+            setTimeout(() => {
+                monsterEl.classList.add('hurt');
+                showMessage("Acerto Crítico!", 'text-green');
+                
+                setTimeout(() => {
+                    monsterEl.classList.remove('hurt');
+                    monsterEl.classList.add('dying');
+                    
+                    setTimeout(() => {
+                        monsterEl.classList.remove('dying');
+                        nextRound(true); 
+                    }, 800); // Tempo da animação dying
+                }, 500); // Tempo da animação hurt
+            }, 150); // Delay do ataque chegando
+        }
+
+        function handleWrongAnswer() {
+            gameState.wrongAnswers++;
+            logError('erro');
+            showErrorFeedback('erro');
+            processDamage();
+        }
+
+        function processDamage() {
+            gameState.lives--;
+            updateStatsUI();
+            
+            // Animar herói tomando dano
+            heroEl.classList.add('hurt');
+            setTimeout(() => heroEl.classList.remove('hurt'), 500);
+
+            // Pausa reduzida para 1.2 segundos para agilizar o fluxo, já que a resposta não é mais exibida aqui
+            setTimeout(() => {
+                if (gameState.lives <= 0) {
+                    endGame();
+                } else {
+                    nextRound(false);
+                }
+            }, 1200);
+        }
+
+        function nextRound(monsterDefeated) {
+            // Trocar monstro
+            monsterEl.textContent = monsters[Math.floor(Math.random() * monsters.length)];
+            
+            // Lógica de nível
+            if (gameState.correctAnswers > 0 && gameState.correctAnswers % 5 === 0 && monsterDefeated) {
+                gameState.level++;
+                updateStatsUI();
+                showMessage(`Subiu para Nível ${gameState.level}!`, 'text-blue-300');
+                
+                // Pequena pausa a mais se o jogador subiu de nível para poder ler
+                setTimeout(() => {
+                    startNextProblem();
+                }, 1500);
+            } else {
+                startNextProblem();
+            }
+        }
+        
+        function startNextProblem() {
+            generateProblem();
+            startTimer();
+            messageArea.textContent = '...';
+            messageArea.className = '';
+        }
+
+        //
+        function updateStatsUI() {
+            let hearts = '';
+            for(let i=0; i<3; i++) {
+                hearts += i < gameState.lives ? '❤️' : '🖤';
+            }
+            livesDisplay.textContent = hearts;
+            levelDisplay.textContent = gameState.level;
+            pointsDisplay.textContent = gameState.score;
+        }
+
+        function showMessage(msg, className) {
+            messageArea.textContent = msg;
+            messageArea.className = className;
+        }
+
+        function startGame() {
+            // Obter dificuldade
+            gameState.difficulty = difficultySelect.value;
+
+            // Resetar estado
+            gameState.isRunning = true;
+            gameState.lives = 3;
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.correctAnswers = 0;
+            gameState.wrongAnswers = 0;
+            gameState.errorLog = []; // Zera o registro de erros
+            
+            updateStatsUI();
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            viewErrorsBtn.classList.add('hidden');
+            errorsPanel.classList.add('hidden');
+            errorsList.innerHTML = '';
+            
+            messageArea.textContent = 'A batalha começa!';
+            messageArea.className = '';
+            
+            monsterEl.textContent = monsters[0];
+            monsterEl.classList.remove('dying', 'hurt');
+
+            generateProblem();
+            startTimer();
+        }
+
+        function endGame() {
+            gameState.isRunning = false;
+            clearInterval(gameState.timerInterval);
+            
+            endTitle.textContent = gameState.score > 0 ? "Você tombou em batalha!" : "Fim prematuro...";
+            endTitle.className = gameState.score > 0 ? 'text-3xl font-bold mb-4 text-red-400' : 'text-3xl font-bold mb-4 text-gray-500';
+
+            scoreDisplay.textContent = gameState.score;
+            correctDisplay.textContent = gameState.correctAnswers;
+            wrongDisplay.textContent = gameState.wrongAnswers;
+            
+            // Mostrar botão "Ver Erros" se houver erros na partida
+            if (gameState.errorLog.length > 0) {
+                viewErrorsBtn.classList.remove('hidden');
+            }
+
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // --- Event Listeners Iniciais ---
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        // Botão para ver os erros ao final do jogo
+        viewErrorsBtn.addEventListener('click', () => {
+            errorsPanel.classList.toggle('hidden');
+            
+            if (!errorsPanel.classList.contains('hidden')) {
+                errorsList.innerHTML = '';
+                gameState.errorLog.forEach(err => {
+                    const li = document.createElement('li');
+                    li.className = "border-b border-gray-700 pb-2";
+                    li.innerHTML = `
+                        <strong>${err.problem}</strong> = <span class="text-green-400 font-bold">${err.correctAnswer}</span> 
+                        <br>
+                        <span class="text-xs text-gray-400">Você respondeu: <span class="text-red-400">${err.userAnswer}</span></span>
+                    `;
+                    errorsList.appendChild(li);
+                });
+            }
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AstroGeo Explorer - Geografia & Astronomia</title>
+    <style>
+        :root {
+            --bg-dark: #070913;
+            --panel-bg: rgba(15, 23, 42, 0.88);
+            --accent-blue: #38bdf8;
+            --accent-gold: #fbbf24;
+            --accent-green: #4ade80;
+            --accent-purple: #c084fc;
+            --accent-rose: #fb7185;
+            --text-light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 1250px;
+            max-height: 850px;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            box-shadow: 0 0 50px rgba(56, 189, 248, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-radius: 12px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Top Navigation Header */
+        header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+            z-index: 20;
+        }
+
+        .title-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            color: var(--accent-blue);
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--text-light);
+            padding: 7px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--accent-blue);
+            color: #020617;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        /* Overlay UI Panels */
+        .overlay-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 780px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 18px;
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .hud-stats {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 12px;
+            display: flex;
+            gap: 16px;
+            z-index: 15;
+            font-size: 0.85rem;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: var(--accent-gold);
+        }
+
+        /* Quiz & Interaction Cards */
+        .quiz-header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        .quiz-question {
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-align: center;
+            color: #e2e8f0;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #f1f5f9;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .option-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--accent-blue);
+        }
+
+        .option-btn.correct {
+            background: rgba(74, 222, 128, 0.3) !important;
+            border-color: var(--accent-green) !important;
+            color: #86efac;
+        }
+
+        .option-btn.wrong {
+            background: rgba(251, 113, 133, 0.3) !important;
+            border-color: var(--accent-rose) !important;
+            color: #fca5a5;
+        }
+
+        /* Enigma de Associação (Matching Board) */
+        .match-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .match-column {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .match-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .match-card:hover {
+            border-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.15);
+        }
+
+        .match-card.selected {
+            border-color: var(--accent-gold);
+            background: rgba(251, 191, 36, 0.2);
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+        }
+
+        .match-card.matched {
+            border-color: var(--accent-green);
+            background: rgba(74, 222, 128, 0.2);
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        /* Controls UI */
+        .controls-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .slider-group label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+            transition: transform 0.1s ease, background 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+        }
+
+        .sec-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .sec-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+            color: #ffffff;
+        }
+
+        /* Modals & Screens */
+        .modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.88);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            z-index: 30;
+            text-align: center;
+        }
+
+        .modal-card {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 540px;
+            width: 90%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal-card h2 {
+            font-size: 1.8rem;
+            color: var(--accent-blue);
+        }
+
+        .modal-card p {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+            text-align: left;
+        }
+
+        .achievement-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+        }
+
+        .achievement-card.unlocked {
+            border-color: var(--accent-gold);
+            background: rgba(251, 191, 36, 0.15);
+        }
+
+        .achievement-icon {
+            font-size: 1.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .options-grid, .match-grid {
+                grid-template-columns: 1fr;
+            }
+            .overlay-panel {
+                width: 95%;
+                bottom: 8px;
+                padding: 12px;
+            }
+            .hud-stats {
+                top: 60px;
+                right: 10px;
+                padding: 6px 12px;
+                gap: 10px;
+            }
+            .achievements-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <div class="title-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"></ellipse>
+            </svg>
+            <span>AstroGeo Explorer</span>
+        </div>
+        <div class="nav-buttons">
+            <button class="nav-btn active" id="btn-astronomy" onclick="switchMode('astronomy')">
+                🪐 Órbitas
+            </button>
+            <button class="nav-btn" id="btn-geography" onclick="switchMode('geography')">
+                🌍 Quizes & Dicas
+            </button>
+            <button class="nav-btn" id="btn-puzzle" onclick="switchMode('puzzle')">
+                🧩 Enigma de Associação
+            </button>
+            <button class="nav-btn" onclick="openAchievementsModal()">
+                🏆 Conquistas
+            </button>
+        </div>
+    </header>
+
+    <!-- Pontuação & Estatísticas -->
+    <div class="hud-stats">
+        <div class="stat-item">
+            <span style="font-size:0.7rem; color:#94a3b8">PONTOS</span>
+            <span class="stat-value" id="score-display">0</span>
+        </div>
+        <div class="stat-item">
+            <span style="font-size:0.7rem; color:#94a3b8">COMBO</span>
+            <span class="stat-value" id="combo-display" style="color:var(--accent-purple)">x1</span>
+        </div>
+        <div class="stat-item">
+            <span style="font-size:0.7rem; color:#94a3b8">MAPEADOS</span>
+            <span class="stat-value" id="explored-display" style="color:var(--accent-green)">0/8</span>
+        </div>
+    </div>
+
+    <!-- Canvas Principal -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- PAINEL 1: Mapeamento Orbital (Astronomia) -->
+    <div class="overlay-panel" id="astronomy-panel">
+        <div class="quiz-question" id="orbital-target-text">
+            Alvo do Mapeamento: <b>Marte</b> (Ajuste a trajetória prevista)
+        </div>
+        <div class="controls-row">
+            <div class="slider-group">
+                <label>Ângulo de Lançamento: <span id="angle-val">45°</span></label>
+                <input type="range" id="angle-slider" min="0" max="360" value="45">
+            </div>
+            <div class="slider-group">
+                <label>Impulso Orbital: <span id="speed-val">5.0 AU</span></label>
+                <input type="range" id="speed-slider" min="1" max="10" step="0.1" value="5.0">
+            </div>
+            <button class="action-btn" id="launch-btn" onclick="launchProbe()">🚀 Lançar Sonda</button>
+        </div>
+    </div>
+
+    <!-- PAINEL 2: Quiz de Geografia e Astronomia Teórica -->
+    <div class="overlay-panel" id="geography-panel" style="display: none;">
+        <div class="quiz-header-info">
+            <span id="quiz-category-label">CATEGORIA: GEOGRAFIA</span>
+            <button class="sec-btn" onclick="showQuizHint()">💡 Obter Dica (-20 pts)</button>
+        </div>
+        <div class="quiz-question" id="geo-question">
+            Carregando pergunta...
+        </div>
+        <div class="options-grid" id="geo-options">
+            <!-- Opções JS -->
+        </div>
+    </div>
+
+    <!-- PAINEL 3: Enigma de Associação (Matching Puzzle) -->
+    <div class="overlay-panel" id="puzzle-panel" style="display: none;">
+        <div class="quiz-header-info">
+            <span>ENIGMA DE ASSOCIAÇÃO: Relacione os Pares</span>
+            <button class="sec-btn" onclick="resetMatchingPuzzle()">🔄 Novo Enigma</button>
+        </div>
+        <div class="match-grid">
+            <div class="match-column" id="match-col-left"></div>
+            <div class="match-column" id="match-col-right"></div>
+        </div>
+    </div>
+
+    <!-- Modal Inicial -->
+    <div class="modal" id="start-modal">
+        <div class="modal-card">
+            <h2>🚀 AstroGeo Explorer</h2>
+            <p>Bem-vindo à estação de exploração espacial e conhecimento planetário!<br><br>
+            • <b>Simulação Orbital:</b> Ajuste o impulso e calcule a trajetória gravitacional para mapear o Sistema Solar.<br>
+            • <b>Quizes & Dicas:</b> Desafie os teus conhecimentos sobre capitais, bandeiras, astrofísica e corpos celestes.<br>
+            • <b>Enigmas de Associação:</b> Conecte pares correspondentes para acumular combo e pontuação extra.</p>
+            <button class="action-btn" style="width:100%; font-size:1.05rem; padding: 12px;" onclick="startGame()">Iniciar Exploração</button>
+        </div>
+    </div>
+
+    <!-- Modal de Conquistas -->
+    <div class="modal" id="achievements-modal" style="display: none;">
+        <div class="modal-card">
+            <h2>🏆 Centro de Conquistas</h2>
+            <div class="achievements-grid" id="achievements-list">
+                <!-- Gerado por JS -->
+            </div>
+            <button class="action-btn" style="margin-top: 15px;" onclick="closeAchievementsModal()">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ==========================================================================
+   SISTEMA DE ÁUDIO SINTETIZADO (Web Audio API)
+   ========================================================================== */
+const AudioSys = {
+    ctx: null,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    },
+    playBeep(freq = 440, type = 'sine', duration = 0.15) {
+        if (!this.ctx) return;
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch(e) {}
+    },
+    playSuccess() {
+        if (!this.ctx) return;
+        this.playBeep(523.25, 'triangle', 0.1);
+        setTimeout(() => this.playBeep(659.25, 'triangle', 0.1), 90);
+        setTimeout(() => this.playBeep(783.99, 'triangle', 0.2), 180);
+    },
+    playError() {
+        if (!this.ctx) return;
+        this.playBeep(220, 'sawtooth', 0.15);
+        setTimeout(() => this.playBeep(175, 'sawtooth', 0.2), 120);
+    },
+    playLaunch() {
+        if (!this.ctx) return;
+        this.playBeep(280, 'sine', 0.25);
+        setTimeout(() => this.playBeep(420, 'sine', 0.35), 80);
+    },
+    playAchievement() {
+        if (!this.ctx) return;
+        this.playBeep(440, 'sine', 0.1);
+        setTimeout(() => this.playBeep(554.37, 'sine', 0.1), 100);
+        setTimeout(() => this.playBeep(659.25, 'sine', 0.1), 200);
+        setTimeout(() => this.playBeep(880, 'sine', 0.3), 300);
+    }
+};
+
+/* ==========================================================================
+   DADOS DE PLANETAS, QUIZES E ENIGMAS
+   ========================================================================== */
+const PLANETS_DATA = [
+    { name: 'Mercúrio', color: '#a1a1aa', radius: 6, dist: 70, speed: 0.03, mapped: false, info: 'O planeta mais próximo do Sol e o menor do Sistema Solar.' },
+    { name: 'Vênus', color: '#fde047', radius: 10, dist: 110, speed: 0.022, mapped: false, info: 'Possui a atmosfera mais quente do Sistema Solar devido ao intenso efeito de estufa.' },
+    { name: 'Terra', color: '#38bdf8', radius: 11, dist: 160, speed: 0.016, mapped: false, info: 'O nosso planeta natal, o único conhecido com água líquida e vida abundante.' },
+    { name: 'Marte', color: '#f87171', radius: 8, dist: 210, speed: 0.012, mapped: false, info: 'O Planeta Vermelho, lar do Monte Olimpo, o maior vulcão do Sistema Solar.' },
+    { name: 'Júpiter', color: '#fb923c', radius: 22, dist: 280, speed: 0.008, mapped: false, info: 'O maior planeta do Sistema Solar, famoso pela sua Grande Mancha Vermelha.' },
+    { name: 'Saturno', color: '#fef08a', radius: 18, dist: 350, speed: 0.006, mapped: false, hasRings: true, info: 'Famoso pelo seu espetacular sistema de anéis compostos por gelo e rocha.' },
+    { name: 'Urano', color: '#22d3ee', radius: 14, dist: 410, speed: 0.004, mapped: false, info: 'Um gigante gelado que orbita o Sol inclinado praticamente de lado.' },
+    { name: 'Netuno', color: '#6366f1', radius: 14, dist: 470, speed: 0.003, mapped: false, info: 'O planeta mais distante do Sol, conhecido pelos ventos mais velozes do Sistema Solar.' }
+];
+
+const EXTENDED_QUIZ = [
+    // Categoria: Geografia - Capitais
+    {
+        category: "🌍 GEOGRAFIA - CAPITAIS",
+        question: "Qual é a capital oficial do Canadá?",
+        hint: "Não é a maior cidade (Toronto), mas sim uma cidade na província de Ontário.",
+        explanation: "Ottawa foi escolhida como capital em 1857 pela Rainha Vitória.",
+        options: [
+            { text: "🇨🇦 Ottawa", correct: true },
+            { text: "🇨🇦 Toronto", correct: false },
+            { text: "🇨🇦 Vancouver", correct: false },
+            { text: "🇨🇦 Montreal", correct: false }
+        ]
+    },
+    {
+        category: "🌍 GEOGRAFIA - CAPITAIS",
+        question: "Qual é a capital da Austrália?",
+        hint: "É uma cidade planeada localizada entre Sydney e Melbourne.",
+        explanation: "Camberra foi selecionada em 1908 como um compromisso entre Sydney e Melbourne.",
+        options: [
+            { text: "🇦🇺 Camberra", correct: true },
+            { text: "🇦🇺 Sydney", correct: false },
+            { text: "🇦🇺 Melbourne", correct: false },
+            { text: "🇦🇺 Brisbane", correct: false }
+        ]
+    },
+    {
+        category: "🚩 GEOGRAFIA - BANDEIRAS",
+        question: "Qual país possui uma bandeira com um círculo vermelho sobre fundo branco?",
+        hint: "Simboliza o Sol Nascente.",
+        explanation: "A bandeira do Japão representa a deusa do sol Amaterasu.",
+        options: [
+            { text: "🇯🇵 Japão", correct: true },
+            { text: "🇰🇷 Coreia do Sul", correct: false },
+            { text: "🇧🇩 Bangladesh", correct: false },
+            { text: "🇵🇼 Palau", correct: false }
+        ]
+    },
+    {
+        category: "🚩 GEOGRAFIA - BANDEIRAS",
+        question: "Qual destas bandeiras contém uma folha de bordo (Maple Leaf)?",
+        hint: "País situado na América do Norte.",
+        explanation: "A folha de bordo é o símbolo nacional canadiano desde o século XIX.",
+        options: [
+            { text: "🇨🇦 Canadá", correct: true },
+            { text: "🇱🇧 Líbano", correct: false },
+            { text: "🇨🇭 Suíça", correct: false },
+            { text: "🇳🇿 Nova Zelândia", correct: false }
+        ]
+    },
+    // Categoria: Astronomia - Sistema Solar
+    {
+        category: "🪐 ASTRONOMIA - SISTEMA SOLAR",
+        question: "Qual planeta possui o maior vulcão do Sistema Solar (Monte Olimpo)?",
+        hint: "É conhecido como o Planeta Vermelho.",
+        explanation: "O Monte Olimpo em Marte tem cerca de 21 km de altura, quase 3x o Monte Everest.",
+        options: [
+            { text: "🔴 Marte", correct: true },
+            { text: "🟡 Vênus", correct: false },
+            { text: "🟠 Júpiter", correct: false },
+            { text: "⚪ Mercúrio", correct: false }
+        ]
+    },
+    {
+        category: "🪐 ASTRONOMIA - SISTEMA SOLAR",
+        question: "Qual é o planeta mais quente do Sistema Solar?",
+        hint: "A sua densa atmosfera retém o calor com um efeito de estufa extremo.",
+        explanation: "Vênus atinge cerca de 465°C, sendo mais quente que Mercúrio, mesmo estando mais distante do Sol.",
+        options: [
+            { text: "🟡 Vênus", correct: true },
+            { text: "⚪ Mercúrio", correct: false },
+            { text: "🔴 Marte", correct: false },
+            { text: "🟠 Júpiter", correct: false }
+        ]
+    },
+    // Categoria: Astrofísica & Exploração
+    {
+        category: "🌌 ASTROFÍSICA & ESPAÇO",
+        question: "Qual foi a primeira missão espacial a pousar seres humanos na Lua?",
+        hint: "Ocorreu em julho de 1969 com Neil Armstrong e Buzz Aldrin.",
+        explanation: "A Apollo 11 da NASA aterrou no Módulo Lunar Eagle a 20 de julho de 1969.",
+        options: [
+            { text: "🚀 Apollo 11", correct: true },
+            { text: "🚀 Sputnik 1", correct: false },
+            { text: "🚀 Voyager 1", correct: false },
+            { text: "🚀 Artemis I", correct: false }
+        ]
+    },
+    {
+        category: "🌌 ASTROFÍSICA & ESPAÇO",
+        question: "O que é uma 'Unidade Astronómica' (AU)?",
+        hint: "É a distância média entre a Terra e o centro do Sol.",
+        explanation: "1 AU equivale a aproximadamente 149,6 milhões de quilómetros.",
+        options: [
+            { text: "📏 Distância Terra-Sol", correct: true },
+            { text: "📏 Distância Terra-Lua", correct: false },
+            { text: "📏 Velocidade da Luz num ano", correct: false },
+            { text: "📏 Diâmetro da Via Láctea", correct: false }
+        ]
+    }
+];
+
+// Banco para o Enigma de Associação
+const MATCHING_POOLS = [
+    {
+        type: "País & Capital",
+        pairs: [
+            { left: "🇫🇷 França", right: "Paris" },
+            { text: "🇯🇵 Japão", left: "🇯🇵 Japão", right: "Tóquio" },
+            { left: "🇧🇷 Brasil", right: "Brasília" },
+            { left: "🇪🇸 Espanha", right: "Madri" }
+        ]
+    },
+    {
+        type: "Planeta & Característica",
+        pairs: [
+            { left: "🪐 Saturno", right: "Sistema de Anéis" },
+            { left: "🔴 Marte", right: "Planeta Vermelho" },
+            { left: "🟠 Júpiter", right: "Grande Mancha Vermelha" },
+            { left: "🔵 Netuno", right: "Ventos mais velozes" }
+        ]
+    },
+    {
+        type: "Continente & Marco",
+        pairs: [
+            { left: "🌍 África", right: "Rio Nilo" },
+            { left: "🌎 América do Sul", right: "Floresta Amazónica" },
+            { left: "🌏 Ásia", right: "Monte Everest" },
+            { left: "⚪ Antártida", right: "Pólo Sul Geográfico" }
+        ]
+    }
+];
+
+// Sistema de Conquistas
+const ACHIEVEMENTS = [
+    { id: 'first_launch', icon: '🚀', title: 'Primeiro Disparo', desc: 'Lançou a primeira sonda espacial.', unlocked: false },
+    { id: 'first_map', icon: '🪐', title: 'Cartógrafo Espacial', desc: 'Mapeou o primeiro planeta.', unlocked: false },
+    { id: 'geo_master', icon: '🧠', title: 'Sábio da Geografia', desc: 'Acertou 5 perguntas de quiz seguidas.', unlocked: false },
+    { id: 'puzzle_master', icon: '🧩', title: 'Mestre dos Enigmas', desc: 'Completou um Enigma de Associação sem erros.', unlocked: false },
+    { id: 'all_mapped', icon: '🌌', title: 'Explorador Total', desc: 'Mapeou todos os 8 planetas do Sistema Solar.', unlocked: false }
+];
+
+/* ==========================================================================
+   ESTADO GLOBAL
+   ========================================================================== */
+let canvas, ctx;
+let gameMode = 'astronomy'; // 'astronomy', 'geography', 'puzzle'
+let score = 0;
+let combo = 1;
+let mappedCount = 0;
+let currentPlanetIndex = 0;
+let stars = [];
+let probe = null;
+
+// Estado do Quiz
+let currentGeoQuestion = 0;
+let geoAnswered = false;
+let streakCount = 0;
+
+// Estado do Puzzle de Associação
+let currentMatchPoolIndex = 0;
+let selectedLeftCard = null;
+let matchedPairsCount = 0;
+
+// Sliders UI
+const angleSlider = document.getElementById('angle-slider');
+const speedSlider = document.getElementById('speed-slider');
+const angleValDisplay = document.getElementById('angle-val');
+const speedValDisplay = document.getElementById('speed-val');
+
+/* ==========================================================================
+   INICIALIZAÇÃO & EVENTOS
+   ========================================================================== */
+window.onload = () => {
+    canvas = document.getElementById('gameCanvas');
+    ctx = canvas.getContext('2d');
+    
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    generateStarfield();
+    setupSliderListeners();
+
+    requestAnimationFrame(gameLoop);
+};
+
+function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+}
+
+function generateStarfield() {
+    stars = [];
+    for (let i = 0; i < 200; i++) {
+        stars.push({
+            x: Math.random() * 2000,
+            y: Math.random() * 2000,
+            size: Math.random() * 1.8 + 0.2,
+            alpha: Math.random() * 0.8 + 0.2
+        });
+    }
+}
+
+function startGame() {
+    AudioSys.init();
+    document.getElementById('start-modal').style.display = 'none';
+    updateTargetPlanetDisplay();
+    loadGeographyQuestion();
+    resetMatchingPuzzle();
+}
+
+function switchMode(mode) {
+    AudioSys.playBeep(600, 'sine', 0.05);
+    gameMode = mode;
+    
+    document.getElementById('btn-astronomy').classList.toggle('active', mode === 'astronomy');
+    document.getElementById('btn-geography').classList.toggle('active', mode === 'geography');
+    document.getElementById('btn-puzzle').classList.toggle('active', mode === 'puzzle');
+    
+    document.getElementById('astronomy-panel').style.display = (mode === 'astronomy') ? 'flex' : 'none';
+    document.getElementById('geography-panel').style.display = (mode === 'geography') ? 'flex' : 'none';
+    document.getElementById('puzzle-panel').style.display = (mode === 'puzzle') ? 'flex' : 'none';
+}
+
+function setupSliderListeners() {
+    angleSlider.addEventListener('input', (e) => {
+        angleValDisplay.textContent = `${e.target.value}°`;
+    });
+    speedSlider.addEventListener('input', (e) => {
+        speedValDisplay.textContent = `${e.target.value} AU`;
+    });
+}
+
+/* ==========================================================================
+   FÍSICA ORBITAL & SIMULAÇÃO COM PREVISÃO
+   ========================================================================== */
+function updateTargetPlanetDisplay() {
+    const target = PLANETS_DATA[currentPlanetIndex];
+    document.getElementById('orbital-target-text').innerHTML = 
+        `Alvo do Mapeamento: <b style="color:${target.color}">${target.name}</b> (${target.mapped ? 'Mapeado ✓' : 'Pendente 🚀'})`;
+}
+
+function launchProbe() {
+    if (probe) return;
+
+    AudioSys.playLaunch();
+    unlockAchievement('first_launch');
+
+    const earth = PLANETS_DATA[2];
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const scale = getScaleFactor();
+    
+    const angleRad = (parseFloat(angleSlider.value) * Math.PI) / 180;
+    const impulse = parseFloat(speedSlider.value) * 1.8;
+
+    const earthX = centerX + Math.cos(earth.angle || 0) * earth.dist * scale;
+    const earthY = centerY + Math.sin(earth.angle || 0) * earth.dist * scale;
+
+    probe = {
+        x: earthX,
+        y: earthY,
+        vx: Math.cos(angleRad) * impulse,
+        vy: -Math.sin(angleRad) * impulse,
+        trail: []
+    };
+}
+
+function getScaleFactor() {
+    return Math.min(canvas.width, canvas.height) / 1100;
+}
+
+// Simula a trajetória hipotética para desenhar a linha de previsão em tempo real
+function calculatePredictedTrajectory() {
+    const earth = PLANETS_DATA[2];
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const scale = getScaleFactor();
+    
+    const angleRad = (parseFloat(angleSlider.value) * Math.PI) / 180;
+    const impulse = parseFloat(speedSlider.value) * 1.8;
+
+    let simX = centerX + Math.cos(earth.angle || 0) * earth.dist * scale;
+    let simY = centerY + Math.sin(earth.angle || 0) * earth.dist * scale;
+    let simVx = Math.cos(angleRad) * impulse;
+    let simVy = -Math.sin(angleRad) * impulse;
+
+    const points = [];
+    for (let i = 0; i < 90; i++) {
+        const dx = centerX - simX;
+        const dy = centerY - simY;
+        const distSq = dx * dx + dy * dy;
+        const dist = Math.sqrt(distSq);
+        
+        if (dist < 15) break;
+
+        const gravity = 800 * scale / (distSq + 100);
+        simVx += (dx / dist) * gravity;
+        simVy += (dy / dist) * gravity;
+
+        simX += simVx;
+        simY += simVy;
+
+        points.push({ x: simX, y: simY });
+    }
+    return points;
+}
+
+function updatePhysics() {
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const scale = getScaleFactor();
+
+    // Mover planetas
+    PLANETS_DATA.forEach((p, idx) => {
+        if (!p.angle) p.angle = (idx * 45 * Math.PI) / 180;
+        p.angle += p.speed * 0.5;
+    });
+
+    // Mover sonda real
+    if (probe) {
+        const dx = centerX - probe.x;
+        const dy = centerY - probe.y;
+        const distSq = dx * dx + dy * dy;
+        const dist = Math.sqrt(distSq);
+        
+        const gravity = 800 * scale / (distSq + 100);
+        probe.vx += (dx / dist) * gravity;
+        probe.vy += (dy / dist) * gravity;
+
+        probe.x += probe.vx;
+        probe.y += probe.vy;
+
+        probe.trail.push({ x: probe.x, y: probe.y });
+        if (probe.trail.length > 50) probe.trail.shift();
+
+        // Verificar impacto no planeta alvo
+        const target = PLANETS_DATA[currentPlanetIndex];
+        const targetX = centerX + Math.cos(target.angle) * target.dist * scale;
+        const targetY = centerY + Math.sin(target.angle) * target.dist * scale;
+        
+        const hitDist = Math.hypot(probe.x - targetX, probe.y - targetY);
+        
+        if (hitDist < (target.radius * scale + 16)) {
+            AudioSys.playSuccess();
+            target.mapped = true;
+            score += 300 * combo;
+            mappedCount = PLANETS_DATA.filter(p => p.mapped).length;
+            
+            unlockAchievement('first_map');
+            if (mappedCount === 8) unlockAchievement('all_mapped');
+
+            updateHUD();
+            showPlanetModal(target);
+
+            currentPlanetIndex = (currentPlanetIndex + 1) % PLANETS_DATA.length;
+            updateTargetPlanetDisplay();
+            probe = null;
+        } 
+        else if (dist < 20 || probe.x < -100 || probe.x > canvas.width + 100 || probe.y < -100 || probe.y > canvas.height + 100) {
+            AudioSys.playError();
+            combo = 1;
+            updateHUD();
+            probe = null;
+        }
+    }
+}
+
+function showPlanetModal(planet) {
+    const notification = document.createElement('div');
+    notification.className = 'modal';
+    notification.style.zIndex = '40';
+    notification.innerHTML = `
+        <div class="modal-card">
+            <h2 style="color:${planet.color}">🪐 ${planet.name} Mapeado!</h2>
+            <p>${planet.info}</p>
+            <p><b style="color:var(--accent-gold)">+${300 * combo} Pontos Obtidos!</b></p>
+            <button class="action-btn" onclick="this.parentElement.parentElement.remove()">Continuar Exploração</button>
+        </div>
+    `;
+    document.body.appendChild(notification);
+}
+
+/* ==========================================================================
+   SISTEMA DE QUIZ EXPANDIDO
+   ========================================================================== */
+function loadGeographyQuestion() {
+    geoAnswered = false;
+    const qData = EXTENDED_QUIZ[currentGeoQuestion];
+    
+    document.getElementById('quiz-category-label').textContent = qData.category;
+    document.getElementById('geo-question').textContent = qData.question;
+    const optionsContainer = document.getElementById('geo-options');
+    optionsContainer.innerHTML = '';
+
+    qData.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = opt.text;
+        btn.onclick = () => handleAnswer(opt, btn);
+        optionsContainer.appendChild(btn);
+    });
+}
+
+function handleAnswer(option, buttonEl) {
+    if (geoAnswered) return;
+    geoAnswered = true;
+
+    if (option.correct) {
+        AudioSys.playSuccess();
+        buttonEl.classList.add('correct');
+        streakCount++;
+        combo = Math.min(4, 1 + Math.floor(streakCount / 2));
+        score += 150 * combo;
+        
+        if (streakCount >= 5) unlockAchievement('geo_master');
+        
+        updateHUD();
+        
+        setTimeout(() => {
+            currentGeoQuestion = (currentGeoQuestion + 1) % EXTENDED_QUIZ.length;
+            loadGeographyQuestion();
+        }, 1400);
+    } else {
+        AudioSys.playError();
+        buttonEl.classList.add('wrong');
+        streakCount = 0;
+        combo = 1;
+        updateHUD();
+        
+        const buttons = document.querySelectorAll('#geo-options .option-btn');
+        const qData = EXTENDED_QUIZ[currentGeoQuestion];
+        qData.options.forEach((opt, idx) => {
+            if (opt.correct) buttons[idx].classList.add('correct');
+        });
+
+        setTimeout(() => {
+            currentGeoQuestion = (currentGeoQuestion + 1) % EXTENDED_QUIZ.length;
+            loadGeographyQuestion();
+        }, 2200);
+    }
+}
+
+function showQuizHint() {
+    if (score < 20) return;
+    score -= 20;
+    updateHUD();
+    const qData = EXTENDED_QUIZ[currentGeoQuestion];
+    alert(`💡 Dica: ${qData.hint}`);
+}
+
+/* ==========================================================================
+   MINIJOGO: ENIGMA DE ASSOCIAÇÃO (MATCHING PUZZLE)
+   ========================================================================== */
+function resetMatchingPuzzle() {
+    selectedLeftCard = null;
+    matchedPairsCount = 0;
+    
+    currentMatchPoolIndex = (currentMatchPoolIndex + 1) % MATCHING_POOLS.length;
+    const pool = MATCHING_POOLS[currentMatchPoolIndex];
+
+    const leftCol = document.getElementById('match-col-left');
+    const rightCol = document.getElementById('match-col-right');
+    leftCol.innerHTML = '';
+    rightCol.innerHTML = '';
+
+    // Baralhar elementos do lado direito
+    const leftItems = pool.pairs.map(p => ({ label: p.left, pairId: p.left }));
+    const rightItems = pool.pairs.map(p => ({ label: p.right, pairId: p.left })).sort(() => Math.random() - 0.5);
+
+    leftItems.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'match-card';
+        card.textContent = item.label;
+        card.onclick = () => selectLeftCard(card, item.pairId);
+        leftCol.appendChild(card);
+    });
+
+    rightItems.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'match-card';
+        card.textContent = item.label;
+        card.onclick = () => selectRightCard(card, item.pairId);
+        rightCol.appendChild(card);
+    });
+}
+
+function selectLeftCard(cardEl, pairId) {
+    if (cardEl.classList.contains('matched')) return;
+    
+    document.querySelectorAll('#match-col-left .match-card').forEach(c => c.classList.remove('selected'));
+    cardEl.classList.add('selected');
+    selectedLeftCard = { el: cardEl, id: pairId };
+    AudioSys.playBeep(500, 'sine', 0.05);
+}
+
+function selectRightCard(cardEl, pairId) {
+    if (!selectedLeftCard || cardEl.classList.contains('matched')) return;
+
+    if (selectedLeftCard.id === pairId) {
+        // Associação Correta!
+        AudioSys.playSuccess();
+        selectedLeftCard.el.classList.remove('selected');
+        selectedLeftCard.el.classList.add('matched');
+        cardEl.classList.add('matched');
+        
+        matchedPairsCount++;
+        score += 100 * combo;
+        updateHUD();
+        selectedLeftCard = null;
+
+        if (matchedPairsCount === 4) {
+            unlockAchievement('puzzle_master');
+            setTimeout(() => {
+                alert("🎉 Enigma Concluído! Excelente associação!");
+                resetMatchingPuzzle();
+            }, 500);
+        }
+    } else {
+        // Associação Errada!
+        AudioSys.playError();
+        selectedLeftCard.el.classList.remove('selected');
+        selectedLeftCard = null;
+        combo = 1;
+        updateHUD();
+    }
+}
+
+/* ==========================================================================
+   CONQUISTAS E HUD
+   ========================================================================== */
+function unlockAchievement(id) {
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+    if (ach && !ach.unlocked) {
+        ach.unlocked = true;
+        AudioSys.playAchievement();
+        score += 500;
+        updateHUD();
+    }
+}
+
+function updateHUD() {
+    document.getElementById('score-display').textContent = score;
+    document.getElementById('combo-display').textContent = `x${combo}`;
+    document.getElementById('explored-display').textContent = `${mappedCount}/8`;
+}
+
+function openAchievementsModal() {
+    AudioSys.playBeep(550, 'sine', 0.05);
+    const container = document.getElementById('achievements-list');
+    container.innerHTML = '';
+
+    ACHIEVEMENTS.forEach(a => {
+        const card = document.createElement('div');
+        card.className = `achievement-card ${a.unlocked ? 'unlocked' : ''}`;
+        card.innerHTML = `
+            <div class="achievement-icon">${a.icon}</div>
+            <div>
+                <div style="font-weight:700; color:${a.unlocked ? 'var(--accent-gold)' : '#94a3b8'}">${a.title}</div>
+                <div style="color:#cbd5e1">${a.desc} ${a.unlocked ? '✓' : ''}</div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+
+    document.getElementById('achievements-modal').style.display = 'flex';
+}
+
+function closeAchievementsModal() {
+    document.getElementById('achievements-modal').style.display = 'none';
+}
+
+/* ==========================================================================
+   DESENHO GRÁFICO (RENDERER)
+   ========================================================================== */
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const scale = getScaleFactor();
+
+    // Estrelas de Fundo
+    ctx.fillStyle = '#ffffff';
+    stars.forEach(s => {
+        ctx.globalAlpha = s.alpha;
+        ctx.fillRect((s.x) % canvas.width, (s.y) % canvas.height, s.size, s.size);
+    });
+    ctx.globalAlpha = 1.0;
+
+    // Sol Central
+    const sunGlow = ctx.createRadialGradient(centerX, centerY, 4, centerX, centerY, 36 * scale);
+    sunGlow.addColorStop(0, '#fef08a');
+    sunGlow.addColorStop(0.4, '#f97316');
+    sunGlow.addColorStop(1, 'transparent');
+    
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 36 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 15 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Órbitas e Planetas
+    PLANETS_DATA.forEach((p, idx) => {
+        const orbitRadius = p.dist * scale;
+
+        ctx.strokeStyle = p.mapped ? 'rgba(74, 222, 128, 0.3)' : 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = idx === currentPlanetIndex ? 2 : 1;
+        if (idx === currentPlanetIndex) ctx.setLineDash([4, 4]);
+        else ctx.setLineDash([]);
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, orbitRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const px = centerX + Math.cos(p.angle) * orbitRadius;
+        const py = centerY + Math.sin(p.angle) * orbitRadius;
+
+        if (p.hasRings) {
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(px, py, p.radius * scale * 1.8, p.radius * scale * 0.6, 0.4, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, p.radius * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (idx === currentPlanetIndex) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, (p.radius + 6) * scale, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `${Math.max(10, 11 * scale)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.name, px, py + (p.radius + 14) * scale);
+    });
+
+    // Desenhar Linha de Trajetória Prevista (Preview de Mecânica Orbital)
+    if (gameMode === 'astronomy' && !probe) {
+        const predictedPoints = calculatePredictedTrajectory();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        predictedPoints.forEach((pt, i) => {
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // Desenhar Rastro da Sonda Real
+    if (probe) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        probe.trail.forEach((pt, i) => {
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(probe.x, probe.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Escurecer fundo suavemente em modos de quiz
+    if (gameMode !== 'astronomy') {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+function gameLoop() {
+    updatePhysics();
+    render();
+    requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>

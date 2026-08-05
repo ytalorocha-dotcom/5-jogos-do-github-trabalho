@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoLab & Corpo Humano - Desafio Avançado</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #4caf50;
+            --secondary: #0288d1;
+            --accent: #ff9800;
+            --danger: #ef4444;
+            --bg-dark: #1e293b;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 950px;
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: #4ade80;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 10px rgba(74, 222, 128, 0.2);
+        }
+
+        p.subtitle {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        /* Menu de Seleção de Modos */
+        .mode-selector {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            background: #334155;
+            color: #e2e8f0;
+            border: 2px solid transparent;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .mode-btn:hover {
+            background: #475569;
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: #4ade80;
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.4);
+        }
+
+        /* Painel do Jogo */
+        .game-panel {
+            background: #0f172a;
+            border-radius: 16px;
+            padding: 20px;
+            min-height: 440px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            border: 1px solid #334155;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #334155;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-badge {
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: #1e293b;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge.score span { color: #4ade80; }
+        .status-badge.timer span { color: #fbbf24; }
+        .status-badge.lives span { color: #ef4444; letter-spacing: 2px; }
+
+        /* Estilos dos Minijogos */
+        .game-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        /* JOGO 1: RECICLAGEM Avançada */
+        .waste-item {
+            font-size: 1.2rem;
+            background: #1e293b;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 50px;
+            border: 2px solid #38bdf8;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+
+        .waste-item:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+
+        .bins-container {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .bin {
+            width: 120px;
+            height: 130px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85rem;
+            gap: 6px;
+            border: 3px dashed rgba(255, 255, 255, 0.4);
+            transition: all 0.2s;
+            text-align: center;
+            padding: 5px;
+        }
+
+        .bin.drag-over {
+            transform: scale(1.08);
+            border-style: solid;
+            border-color: white;
+        }
+
+        .bin-paper { background-color: #2563eb; }
+        .bin-plastic { background-color: #dc2626; }
+        .bin-glass { background-color: #16a34a; }
+        .bin-metal { background-color: #ca8a04; }
+        .bin-organic { background-color: #78350f; }
+        .bin-hazard { background-color: #7c3aed; } /* Ecoponto / Perigoso */
+
+        .bin-icon {
+            font-size: 1.8rem;
+        }
+
+        /* JOGO 2: ANATOMIA Avançada */
+        .anatomy-container {
+            display: flex;
+            gap: 25px;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .anatomy-display {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 16px;
+            padding: 20px;
+            width: 320px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 360px;
+        }
+
+        .opt-btn {
+            background: #334155;
+            color: white;
+            border: 1px solid #475569;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .opt-btn:hover {
+            background: #475569;
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+        }
+
+        /* JOGO 3: CADEIA ALIMENTAR Avançada */
+        .chain-slots {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .chain-slot {
+            width: 115px;
+            height: 110px;
+            background: #1e293b;
+            border: 2px dashed #64748b;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-align: center;
+            padding: 4px;
+        }
+
+        .chain-slot.filled {
+            border-style: solid;
+            border-color: #4ade80;
+            background: #334155;
+            color: white;
+        }
+
+        .chain-arrow {
+            font-size: 1.2rem;
+            color: #4ade80;
+        }
+
+        /* Mensagens e Feedback */
+        .feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid #4ade80;
+            text-align: center;
+            display: none;
+            z-index: 10;
+            width: 85%;
+            max-width: 420px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .feedback.game-over {
+            border-color: var(--danger);
+        }
+
+        .feedback h2 {
+            color: #4ade80;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .feedback.game-over h2 {
+            color: var(--danger);
+        }
+
+        .feedback p {
+            color: #cbd5e1;
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        .feedback button {
+            background: var(--primary-light);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+
+        .feedback button:hover {
+            background: var(--primary);
+        }
+
+        .btn-check {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-check:hover {
+            background: var(--primary-light);
+            transform: scale(1.03);
+        }
+
+        .btn-reset-chain {
+            background: #475569;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        /* Responsividade */
+        @media (max-width: 700px) {
+            #app-container { padding: 15px; }
+            .bin { width: 95px; height: 110px; font-size: 0.75rem; }
+            .bin-icon { font-size: 1.4rem; }
+            .chain-slot { width: 95px; height: 95px; font-size: 0.7rem; }
+            .options-grid { width: 100%; grid-template-columns: 1fr 1fr; }
+            .anatomy-display { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <h1>🌱 EcoLab & Corpo Humano</h1>
+        <p class="subtitle">Modo Avançado: Testa os teus conhecimentos em Ciências!</p>
+    </header>
+
+    <!-- Seleção de Modos -->
+    <div class="mode-selector">
+        <button class="mode-btn active" onclick="switchGame('recycle')">
+            ♻️ Reciclagem Express
+        </button>
+        <button class="mode-btn" onclick="switchGame('anatomy')">
+            🫀 Anatomia Humana
+        </button>
+        <button class="mode-btn" onclick="switchGame('foodchain')">
+            🦊 Cadeia Alimentar
+        </button>
+    </div>
+
+    <!-- Painel Principal do Jogo -->
+    <div class="game-panel">
+        <div class="status-bar">
+            <div class="status-badge score">Pontos: <span id="score">0</span></div>
+            <div class="status-badge timer">Tempo: <span id="timer">45</span>s</div>
+            <div class="status-badge lives">Vidas: <span id="lives">❤️❤️❤️</span></div>
+        </div>
+
+        <div id="game-area" class="game-area">
+            <!-- Conteúdo injetado via JavaScript -->
+        </div>
+
+        <!-- Feedback modal -->
+        <div id="feedback" class="feedback">
+            <h2 id="feedback-title">Excelente!</h2>
+            <p id="feedback-msg">Concluíste o desafio com sucesso.</p>
+            <button id="feedback-btn" onclick="nextLevel()">Continuar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Audio Synth para Efeitos Sonoros
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+            osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'wrong') {
+            osc.frequency.setValueAtTime(180, audioCtx.currentTime); // F#3
+            osc.frequency.setValueAtTime(130, audioCtx.currentTime + 0.15); // C3
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+    }
+
+    // Estado do Jogo Avançado
+    let currentMode = 'recycle';
+    let score = 0;
+    let lives = 3;
+    let timer = 45;
+    let timerInterval = null;
+    let currentItemIndex = 0;
+
+    // Dados Expandidos do Jogo de Reciclagem (Com itens perigosos e armadilhas)
+    const wasteItems = [
+        { name: "Garrafa de Plástico", type: "plastic", icon: "🍾" },
+        { name: "Pilha Usada", type: "hazard", icon: "🔋" },
+        { name: "Jornal Velho", type: "paper", icon: "📰" },
+        { name: "Caixa de Pizza com Gordura", type: "organic", icon: "🍕" },
+        { name: "Frasco de Vidro", type: "glass", icon: "🫙" },
+        { name: "Lâmpada Fluorescente", type: "hazard", icon: "💡" },
+        { name: "Lata de Sumo", type: "metal", icon: "🥤" },
+        { name: "Casca de Banana", type: "organic", icon: "🍌" },
+        { name: "Telemóvel Avariado", type: "hazard", icon: "📱" },
+        { name: "Caixa de Cartão Limpa", type: "paper", icon: "📦" },
+        { name: "Saco de Plástico", type: "plastic", icon: "🛍️" },
+        { name: "Lata de Conserva", type: "metal", icon: "🥫" },
+        { name: "Espelho Partidos", type: "hazard", icon: "🪞" },
+        { name: "Restos de Peixe", type: "organic", icon: "🐟" }
+    ];
+
+    // Dados Expandidos do Jogo de Anatomia (10 Órgãos)
+    const anatomyData = [
+        { organ: "Coração", system: "Sistema Circulatório", function: "Bomba sangue com oxigénio para todo o corpo humano.", icon: "🫀" },
+        { organ: "Pulmões", system: "Sistema Respiratório", function: "Realizam as trocas gasosas entre o sangue e o ar.", icon: "🫁" },
+        { organ: "Estômago", system: "Sistema Digestivo", function: "MISTURA os alimentos com sucos gástricos acídicos.", icon: "🥣" },
+        { organ: "Fígado", system: "Sistema Digestivo / Metabolismo", function: "Produz a bílis e filtra toxinas e impurezas do sangue.", icon: "🫁" },
+        { organ: "Pâncreas", system: "Sistema Endócrino / Digestivo", function: "Produz insulina e enzimas digestivas essenciais.", icon: "🩺" },
+        { organ: "Intestino Delgado", system: "Sistema Digestivo", function: "Absorve a maioria dos nutrientes dos alimentos digeridos.", icon: "🧬" },
+        { organ: "Cérebro", system: "Sistema Nervoso Central", function: "Processa informação, memórias e comanda todos os órgãos.", icon: "🧠" },
+        { organ: "Rins", system: "Sistema Excretor", function: "Filtram os resíduos do sangue para formar a urina.", icon: "🫘" },
+        { organ: "Esófago", system: "Sistema Digestivo", function: "Transporta o bolo alimentar da boca até ao estômago.", icon: "🥖" },
+        { organ: "Traqueia", system: "Sistema Respiratório", function: "Tubo cartilaginoso que conduz o ar até aos brónquios.", icon: "🫁" }
+    ];
+
+    // Dados Expandidos da Cadeia Alimentar (Com decompositores e distratores)
+    const foodChains = [
+        {
+            title: "Ecossistema Florestal (Terrestre)",
+            items: [
+                { name: "Relva", role: "Produtor", icon: "🌱" },
+                { name: "Gafanhoto", role: "Cons. Primário", icon: "🦗" },
+                { name: "Sapo", role: "Cons. Secundário", icon: "🐸" },
+                { name: "Cobra", role: "Cons. Terciário", icon: "🐍" },
+                { name: "Fungos", role: "Decompositor", icon: "🍄" }
+            ],
+            distractors: [
+                { name: "Peixe Palhaço", icon: "🐠" },
+                { name: "Pinguim", icon: "🐧" }
+            ]
+        },
+        {
+            title: "Ecossistema Marinho (Aquático)",
+            items: [
+                { name: "Fitoplâncton", role: "Produtor", icon: "🌿" },
+                { name: "Zooplâncton", role: "Cons. Primário", icon: "🦐" },
+                { name: "Sardinha", role: "Cons. Secundário", icon: "🐟" },
+                { name: "Tubarão", role: "Cons. Terciário", icon: "🦈" },
+                { name: "Bactérias Marinhas", role: "Decompositor", icon: "🧫" }
+            ],
+            distractors: [
+                { name: "Camelo", icon: "🐪" },
+                { name: "Águia", icon: "🦅" }
+            ]
+        }
+    ];
+
+    // Inicialização do Jogo
+    window.onload = () => {
+        resetGameState();
+    };
+
+    function resetGameState() {
+        score = 0;
+        lives = 3;
+        currentItemIndex = 0;
+        updateStatusDisplay();
+        startTimer();
+        loadGameMode();
+    }
+
+    function updateStatusDisplay() {
+        document.getElementById('score').innerText = score;
+        document.getElementById('lives').innerText = '❤️'.repeat(lives) || '💀';
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timer = 45;
+        document.getElementById('timer').innerText = timer;
+        timerInterval = setInterval(() => {
+            timer--;
+            document.getElementById('timer').innerText = timer;
+            if (timer <= 0) {
+                clearInterval(timerInterval);
+                gameOver("Tempo Esgotado!", `O tempo acabou. Conseguiste ${score} pontos.`);
+            }
+        }, 1000);
+    }
+
+    function loseLife() {
+        lives--;
+        updateStatusDisplay();
+        playSound('wrong');
+        if (lives <= 0) {
+            clearInterval(timerInterval);
+            gameOver("Fim de Jogo!", `Ficaste sem vidas! Pontuação final: ${score} pontos.`);
+        }
+    }
+
+    function gameOver(title, msg) {
+        const fb = document.getElementById('feedback');
+        fb.classList.add('game-over');
+        document.getElementById('feedback-title').innerText = title;
+        document.getElementById('feedback-msg').innerText = msg;
+        
+        const btn = document.getElementById('feedback-btn');
+        btn.innerText = "Tentar Novamente";
+        btn.onclick = () => {
+            fb.classList.remove('game-over');
+            hideFeedback();
+            resetGameState();
+        };
+        fb.style.display = 'block';
+    }
+
+    function switchGame(mode) {
+        currentMode = mode;
+        currentItemIndex = 0;
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        loadGameMode();
+    }
+
+    function loadGameMode() {
+        const gameArea = document.getElementById('game-area');
+        gameArea.innerHTML = '';
+        hideFeedback();
+
+        if (currentMode === 'recycle') {
+            setupRecycleGame(gameArea);
+        } else if (currentMode === 'anatomy') {
+            setupAnatomyGame(gameArea);
+        } else if (currentMode === 'foodchain') {
+            setupFoodChainGame(gameArea);
+        }
+    }
+
+    /* --- 1. LÓGICA DO JOGO DE RECICLAGEM (AVANÇADO) --- */
+    function setupRecycleGame(container) {
+        const item = wasteItems[currentItemIndex % wasteItems.length];
+
+        container.innerHTML = `
+            <p style="color: #94a3b8; font-size: 1.05rem; text-align: center;">
+                Arrasta o resíduo para a lixeira ou ecoponto correto:
+            </p>
+            <div class="waste-item" draggable="true" id="draggable-item" ondragstart="drag(event)">
+                <span>${item.icon}</span>
+                <span>${item.name}</span>
+            </div>
+
+            <div class="bins-container">
+                <div class="bin bin-paper" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'paper')">
+                    <span class="bin-icon">📄</span>
+                    <span>Papel / Cartão</span>
+                </div>
+                <div class="bin bin-plastic" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'plastic')">
+                    <span class="bin-icon">🥤</span>
+                    <span>Plástico</span>
+                </div>
+                <div class="bin bin-glass" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'glass')">
+                    <span class="bin-icon">🍾</span>
+                    <span>Vidro</span>
+                </div>
+                <div class="bin bin-metal" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'metal')">
+                    <span class="bin-icon">🥫</span>
+                    <span>Metal</span>
+                </div>
+                <div class="bin bin-organic" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'organic')">
+                    <span class="bin-icon">🍎</span>
+                    <span>Orgânico</span>
+                </div>
+                <div class="bin bin-hazard" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'hazard')">
+                    <span class="bin-icon">⚠️</span>
+                    <span>Ecoponto / Perigoso</span>
+                </div>
+            </div>
+        `;
+    }
+
+    function allowDrop(ev) {
+        ev.preventDefault();
+        ev.currentTarget.classList.add('drag-over');
+    }
+
+    function dragLeave(ev) {
+        ev.currentTarget.classList.remove('drag-over');
+    }
+
+    function drag(ev) {
+        ev.dataTransfer.setData("type", wasteItems[currentItemIndex % wasteItems.length].type);
+    }
+
+    function drop(ev, binType) {
+        ev.preventDefault();
+        ev.currentTarget.classList.remove('drag-over');
+        const itemType = ev.dataTransfer.getData("type");
+
+        if (itemType === binType) {
+            playSound('correct');
+            addScore(100);
+            currentItemIndex++;
+            setupRecycleGame(document.getElementById('game-area'));
+        } else {
+            loseLife();
+            addScore(-50);
+        }
+    }
+
+    /* --- 2. LÓGICA DO JOGO DE ANATOMIA (AVANÇADO: 6 Opções) --- */
+    function setupAnatomyGame(container) {
+        const data = anatomyData[currentItemIndex % anatomyData.length];
+        
+        // Selecionar o órgão correto + 5 distrações aleatórias
+        let distractors = anatomyData.filter(d => d.organ !== data.organ).map(d => d.organ);
+        distractors.sort(() => Math.random() - 0.5);
+        let options = [data.organ, ...distractors.slice(0, 5)];
+        options.sort(() => Math.random() - 0.5);
+
+        container.innerHTML = `
+            <div class="anatomy-container">
+                <div class="anatomy-display">
+                    <div style="font-size: 3.5rem; margin-bottom: 8px;">${data.icon}</div>
+                    <h3 style="color: #38bdf8; margin-bottom: 6px; font-size: 1.2rem;">${data.system}</h3>
+                    <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 8px; line-height: 1.4;">
+                        <strong>Função:</strong> ${data.function}
+                    </p>
+                </div>
+
+                <div style="text-align: center;">
+                    <p style="margin-bottom: 12px; font-weight: 600; color: #94a3b8;">Qual é o órgão correto?</p>
+                    <div class="options-grid">
+                        ${options.map(opt => `
+                            <button class="opt-btn" onclick="checkAnatomy('${opt}', '${data.organ}')">${opt}</button>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function checkAnatomy(selected, correct) {
+        if (selected === correct) {
+            playSound('correct');
+            addScore(150);
+            currentItemIndex++;
+            setupAnatomyGame(document.getElementById('game-area'));
+        } else {
+            loseLife();
+            addScore(-50);
+        }
+    }
+
+    /* --- 3. LÓGICA DO JOGO DA CADEIA ALIMENTAR (AVANÇADO: Decompositores + Intrusos) --- */
+    let selectedChainOrder = [];
+
+    function setupFoodChainGame(container) {
+        const chain = foodChains[currentItemIndex % foodChains.length];
+        selectedChainOrder = [];
+
+        // Combinar itens da cadeia + intrusos/distratores
+        let allOptions = [...chain.items.map(i => ({ name: i.name, icon: i.icon, valid: true })), ...chain.distractors.map(d => ({ name: d.name, icon: d.icon, valid: false }))];
+        allOptions.sort(() => Math.random() - 0.5);
+
+        container.innerHTML = `
+            <h3 style="color: #4ade80; margin-bottom: 6px; text-align: center;">${chain.title}</h3>
+            <p style="color: #94a3b8; font-size: 0.88rem; margin-bottom: 15px; text-align: center; max-width: 650px;">
+                Clica nos seres vivos pela <strong>ordem trófica correta</strong> (Produtor ➔ Consumidores ➔ Decompositor). <br><span style="color: #ef4444;">Atenção: Existem animais intrusos que não pertencem a esta cadeia!</span>
+            </p>
+
+            <div class="chain-slots" id="chain-slots">
+                ${chain.items.map((item, idx) => `
+                    <div class="chain-slot" id="slot-${idx}">
+                        <span style="font-weight: bold; color: #64748b;">${item.role}</span>
+                    </div>
+                    ${idx < chain.items.length - 1 ? '<span class="chain-arrow">➔</span>' : ''}
+                `).join('')}
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 15px;" id="chain-options">
+                ${allOptions.map(item => `
+                    <button class="opt-btn" onclick="selectChainItem(this, '${item.name}', '${item.icon}')">
+                        ${item.icon} ${item.name}
+                    </button>
+                `).join('')}
+            </div>
+
+            <div style="margin-top: 18px; text-align: center;">
+                <button class="btn-check" onclick="verifyFoodChain()">Verificar Resposta</button>
+                <button class="btn-reset-chain" onclick="resetChainSelection()">Limpar</button>
+            </div>
+        `;
+    }
+
+    function selectChainItem(btn, name, icon) {
+        const chain = foodChains[currentItemIndex % foodChains.length];
+        if (selectedChainOrder.length < chain.items.length) {
+            selectedChainOrder.push({ name, icon, btnRef: btn });
+            const slotIdx = selectedChainOrder.length - 1;
+            const slot = document.getElementById(`slot-${slotIdx}`);
+            slot.classList.add('filled');
+            slot.innerHTML = `<span style="font-size: 1.4rem;">${icon}</span><strong>${name}</strong>`;
+            btn.style.visibility = 'hidden';
+        }
+    }
+
+    function resetChainSelection() {
+        selectedChainOrder.forEach(item => {
+            if (item.btnRef) item.btnRef.style.visibility = 'visible';
+        });
+        selectedChainOrder = [];
+        const chain = foodChains[currentItemIndex % foodChains.length];
+        chain.items.forEach((item, idx) => {
+            const slot = document.getElementById(`slot-${idx}`);
+            slot.classList.remove('filled');
+            slot.innerHTML = `<span style="font-weight: bold; color: #64748b;">${item.role}</span>`;
+        });
+    }
+
+    function verifyFoodChain() {
+        const chain = foodChains[currentItemIndex % foodChains.length];
+        const correctOrder = chain.items.map(i => i.name);
+        const userOrderNames = selectedChainOrder.map(i => i.name);
+
+        let isCorrect = userOrderNames.length === correctOrder.length &&
+            userOrderNames.every((val, index) => val === correctOrder[index]);
+
+        if (isCorrect) {
+            playSound('correct');
+            addScore(250);
+            currentItemIndex++;
+            showFeedback("Fantástico!", "Completaste a cadeia alimentar sem erros!");
+        } else {
+            loseLife();
+            addScore(-50);
+            showFeedback("Cadeia Incorreta!", "A sequência não está correta ou selecionaste um organismo intruso. Tenta de novo!", false);
+            resetChainSelection();
+        }
+    }
+
+    /* --- UTILITÁRIOS --- */
+    function addScore(points) {
+        score = Math.max(0, score + points);
+        document.getElementById('score').innerText = score;
+    }
+
+    function showFeedback(title, msg, isSuccess = true) {
+        const fb = document.getElementById('feedback');
+        document.getElementById('feedback-title').innerText = title;
+        document.getElementById('feedback-msg').innerText = msg;
+        fb.style.display = 'block';
+
+        const btn = document.getElementById('feedback-btn');
+        btn.innerText = "Continuar";
+        btn.onclick = () => {
+            hideFeedback();
+            if (isSuccess) loadGameMode();
+        };
+    }
+
+    function hideFeedback() {
+        document.getElementById('feedback').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>

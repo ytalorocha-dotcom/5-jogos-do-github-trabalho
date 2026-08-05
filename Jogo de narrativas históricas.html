@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Histórico: Grandes Civilizações</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ['Cinzel', 'serif'],
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        maya: {
+                            dark: '#064e3b', // Verde selva escuro
+                            light: '#d6d3d1', // Pedra clara
+                            gold: '#d97706',  // Ouro antigo
+                            accent: '#047857' // Verde esmeralda
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #064e3b;
+            background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23047857" fill-opacity="0.2"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+        }
+        .glass-panel {
+            background: rgba(214, 211, 209, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="font-inter min-h-screen flex items-center justify-center p-4">
+
+    <div class="glass-panel w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden relative">
+        
+        <!-- HEADER -->
+        <div class="bg-maya-dark text-maya-light p-6 text-center border-b-4 border-maya-gold">
+            <h1 class="font-cinzel text-3xl md:text-4xl font-bold tracking-wider">Desafio das Eras</h1>
+            <p class="text-sm md:text-base opacity-80 mt-2">Teste seus conhecimentos sobre as grandes civilizações da história</p>
+        </div>
+
+        <div class="p-6 md:p-8">
+            
+            <!-- TELA INICIAL -->
+            <div id="start-screen" class="text-center block">
+                <div class="mb-8">
+                    <p class="text-gray-800 text-lg mb-4">Bem-vindo(a) explorador(a)! Viaje no tempo passando por diferentes nações e eras, desde as selvas da Mesoamérica até as areias do Egito, Muralhas da China e castelos da Europa.</p>
+                    <p class="text-gray-600 font-semibold">Você está pronto para a grande expedição?</p>
+                </div>
+                <button onclick="startGame()" class="bg-maya-gold hover:bg-yellow-600 text-white font-cinzel font-bold text-xl py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105 w-full md:w-auto">
+                    Iniciar Expedição
+                </button>
+            </div>
+
+            <!-- TELA DO QUIZ -->
+            <div id="quiz-screen" class="hidden">
+                <div class="flex justify-between items-center mb-4 text-sm font-semibold text-gray-600">
+                    <span id="question-counter">Pergunta 1 de 20</span>
+                    <span id="question-topic" class="bg-amber-200 text-amber-900 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm hidden md:inline-block">Tema</span>
+                    <span id="score-display">Pontos: 0</span>
+                </div>
+                
+                <!-- Barra de progresso -->
+                <div class="w-full bg-gray-300 rounded-full h-2.5 mb-6">
+                    <div id="progress-bar" class="bg-maya-gold h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <h2 id="question-text" class="font-cinzel text-xl md:text-2xl font-bold text-gray-900 mb-6 min-h-[4rem]">
+                    Carregando pergunta...
+                </h2>
+
+                <div id="answer-buttons" class="space-y-3">
+                    <!-- Botões injetados via JS -->
+                </div>
+            </div>
+
+            <!-- TELA DE RESULTADOS -->
+            <div id="result-screen" class="hidden text-center">
+                <h2 class="font-cinzel text-3xl font-bold text-gray-900 mb-2">Expedição Concluída!</h2>
+                <div class="my-6">
+                    <p class="text-lg text-gray-600 mb-1">Sua pontuação final:</p>
+                    <p id="final-score" class="text-5xl font-bold text-maya-gold">0 / 20</p>
+                </div>
+                <p id="result-message" class="text-gray-800 text-lg mb-8 italic">
+                    Mensagem...
+                </p>
+
+                <!-- Feedback de Erros -->
+                <div id="feedback-container" class="hidden text-left mb-8 max-h-64 overflow-y-auto bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-bold text-gray-700 mb-3 border-b pb-2">Revisão da Expedição:</h3>
+                    <div id="feedback-list" class="space-y-3">
+                        <!-- Erros injetados via JS -->
+                    </div>
+                </div>
+
+                <button onclick="resetGame()" class="bg-maya-dark hover:bg-maya-accent text-white font-cinzel font-bold text-lg py-3 px-8 rounded-lg shadow-lg transition-colors w-full md:w-auto">
+                    Jogar Novamente
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Banco de perguntas históricas ampliado
+        const questions = [
+            // FASE 1: MESOPOTÂMIA (NOVA)
+            {
+                topic: "Mesopotâmia",
+                question: "Qual civilização antiga, localizada entre os rios Tigre e Eufrates, criou um dos primeiros códigos de leis escritos da humanidade, o Código de Hamurábi?",
+                answers: [
+                    { text: "Babilônios", correct: true },
+                    { text: "Egípcios", correct: false },
+                    { text: "Fenícios", correct: false },
+                    { text: "Celtas", correct: false }
+                ]
+            },
+            {
+                topic: "Mesopotâmia",
+                question: "Como era chamada a forma de escrita desenvolvida pelos povos da Mesopotâmia, feita com marcas em formato de cunha em placas de argila?",
+                answers: [
+                    { text: "Hieróglifos", correct: false },
+                    { text: "Alfabeto Grego", correct: false },
+                    { text: "Escrita Cuneiforme", correct: true },
+                    { text: "Runas Nórdicas", correct: false }
+                ]
+            },
+            // FASE 2: EGITO ANTIGO
+            {
+                topic: "Egito Antigo",
+                question: "Qual era o principal propósito das imensas Pirâmides construídas no Egito Antigo?",
+                answers: [
+                    { text: "Servir como túmulos grandiosos para os Faraós", correct: true },
+                    { text: "Armazenar grãos para períodos de seca", correct: false },
+                    { text: "Fortalezas militares contra invasores", correct: false },
+                    { text: "Templos exclusivos para observação astronômica", correct: false }
+                ]
+            },
+            {
+                topic: "Egito Antigo",
+                question: "Qual era a função principal do processo de mumificação no Egito Antigo?",
+                answers: [
+                    { text: "Evitar a propagação de doenças nas cidades", correct: false },
+                    { text: "Preservar o corpo físico para a vida após a morte", correct: true },
+                    { text: "Uma punição reservada para criminosos", correct: false },
+                    { text: "Apenas um tratamento estético para a realeza", correct: false }
+                ]
+            },
+            // FASE 3: CHINA ANTIGA (NOVA)
+            {
+                topic: "China Antiga",
+                question: "Qual monumental estrutura defensiva começou a ser construída na China Antiga para proteger o império de invasões de povos nômades do norte?",
+                answers: [
+                    { text: "O Coliseu", correct: false },
+                    { text: "A Grande Muralha", correct: true },
+                    { text: "A Cidade Proibida", correct: false },
+                    { text: "O Templo do Céu", correct: false }
+                ]
+            },
+            {
+                topic: "China Antiga",
+                question: "Qual importante rede de rotas comerciais conectava a China Antiga à Europa e ao Oriente Médio, facilitando a troca de mercadorias (como seda e especiarias) e culturas?",
+                answers: [
+                    { text: "Rota da Seda", correct: true },
+                    { text: "Caminho de Santiago", correct: false },
+                    { text: "Rota do Âmbar", correct: false },
+                    { text: "Rota dos Escravos", correct: false }
+                ]
+            },
+            // FASE 4: GRÉCIA ANTIGA
+            {
+                topic: "Grécia Antiga",
+                question: "Qual cidade-estado grega era famosa por seu rigoroso treinamento militar desde a infância dos cidadãos?",
+                answers: [
+                    { text: "Atenas", correct: false },
+                    { text: "Troia", correct: false },
+                    { text: "Corinto", correct: false },
+                    { text: "Esparta", correct: true }
+                ]
+            },
+            {
+                topic: "Grécia Antiga",
+                question: "A cidade de Atenas é amplamente considerada o berço histórico de qual sistema político moderno?",
+                answers: [
+                    { text: "Democracia", correct: true },
+                    { text: "Comunismo", correct: false },
+                    { text: "Fascismo", correct: false },
+                    { text: "Monarquia Absolutista", correct: false }
+                ]
+            },
+            // FASE 5: IMPÉRIO ROMANO
+            {
+                topic: "Império Romano",
+                question: "Qual famosa estrutura romana era utilizada para batalhas épicas de gladiadores e grandes espetáculos públicos?",
+                answers: [
+                    { text: "O Panteão", correct: false },
+                    { text: "O Coliseu", correct: true },
+                    { text: "O Fórum Romano", correct: false },
+                    { text: "O Circo Máximo", correct: false }
+                ]
+            },
+            {
+                topic: "Império Romano",
+                question: "Qual célebre general e líder romano cruzou o rio Rubicão e disse a famosa frase 'A sorte está lançada' (Alea jacta est)?",
+                answers: [
+                    { text: "Júlio César", correct: true },
+                    { text: "Marco Antônio", correct: false },
+                    { text: "Nero", correct: false },
+                    { text: "Constantino", correct: false }
+                ]
+            },
+            // FASE 6: MAIAS
+            {
+                topic: "Civilização Maia",
+                question: "Em qual região a civilização Maia se desenvolveu predominantemente?",
+                answers: [
+                    { text: "Cordilheira dos Andes (América do Sul)", correct: false },
+                    { text: "Mesoamérica (Sul do México, Guatemala, Belize)", correct: true },
+                    { text: "Deserto do Saara (Norte da África)", correct: false },
+                    { text: "Vale do Rio Indo (Ásia)", correct: false }
+                ]
+            },
+            {
+                topic: "Civilização Maia",
+                question: "Os maias eram notáveis por seus conhecimentos avançados. Qual das opções abaixo é uma de suas maiores inovações matemáticas?",
+                answers: [
+                    { text: "O ábaco de madeira", correct: false },
+                    { text: "A bússola magnética", correct: false },
+                    { text: "O conceito e o uso matemático do número Zero", correct: true },
+                    { text: "A pólvora", correct: false }
+                ]
+            },
+            // FASE 7: IMPÉRIO INCA
+            {
+                topic: "Império Inca",
+                question: "Qual é a famosa 'cidade perdida dos Incas', um impressionante santuário localizado no alto da Cordilheira dos Andes, no Peru?",
+                answers: [
+                    { text: "Chichén Itzá", correct: false },
+                    { text: "Tenochtitlán", correct: false },
+                    { text: "Machu Picchu", correct: true },
+                    { text: "Teotihuacan", correct: false }
+                ]
+            },
+            {
+                topic: "Império Inca",
+                question: "Os incas não possuíam um sistema de escrita alfabética tradicional. Em vez disso, usavam um complexo sistema de cordões coloridos com nós para contabilidade e registros. Qual era o nome desse sistema?",
+                answers: [
+                    { text: "Quipu", correct: true },
+                    { text: "Papiro", correct: false },
+                    { text: "Códice", correct: false },
+                    { text: "Runas", correct: false }
+                ]
+            },
+            // FASE 8: IDADE MÉDIA E JAPÃO FEUDAL
+            {
+                topic: "Japão Feudal",
+                question: "Como eram chamados os guerreiros de elite do Japão Feudal, conhecidos por servirem aos senhores de terras (Daimyos) e seguirem um rigoroso código de honra (Bushido)?",
+                answers: [
+                    { text: "Samurais", correct: true },
+                    { text: "Cavaleiros Templários", correct: false },
+                    { text: "Mongóis", correct: false },
+                    { text: "Mandarins", correct: false }
+                ]
+            },
+            {
+                topic: "Idade Média",
+                question: "Qual sistema político, social e econômico dominou a Europa Ocidental na Idade Média, baseado na posse de terras (feudos) e relações de suserania e vassalagem?",
+                answers: [
+                    { text: "Capitalismo", correct: false },
+                    { text: "Feudalismo", correct: true },
+                    { text: "Absolutismo", correct: false },
+                    { text: "Mercantilismo", correct: false }
+                ]
+            },
+            {
+                topic: "Idade Média",
+                question: "Qual foi o principal objetivo das Cruzadas, expedições militares e religiosas ocorridas durante a Idade Média?",
+                answers: [
+                    { text: "Expandir as rotas comerciais da Europa para a Ásia", correct: false },
+                    { text: "Descobrir e colonizar o continente americano", correct: false },
+                    { text: "Conquistar e retomar o controle cristão da Terra Santa (Jerusalém)", correct: true },
+                    { text: "Disseminar o conhecimento científico greco-romano", correct: false }
+                ]
+            },
+            {
+                topic: "Idade Média",
+                question: "Qual pandemia devastadora varreu a Eurásia no século XIV, dizimando um terço da população europeia e transformando a sociedade medieval?",
+                answers: [
+                    { text: "Gripe Espanhola", correct: false },
+                    { text: "Cólera", correct: false },
+                    { text: "Varíola", correct: false },
+                    { text: "Peste Negra (Bubônica)", correct: true }
+                ]
+            },
+            // FASE 9: RENASCIMENTO (NOVA)
+            {
+                topic: "Renascimento",
+                question: "Qual movimento cultural e intelectual, surgido na Itália no século XIV, marcou a transição da Idade Média para a Era Moderna, valorizando a ciência, a razão e a arte greco-romana?",
+                answers: [
+                    { text: "Iluminismo", correct: false },
+                    { text: "Renascimento", correct: true },
+                    { text: "Romantismo", correct: false },
+                    { text: "Trovadorismo", correct: false }
+                ]
+            },
+            {
+                topic: "Renascimento",
+                question: "Quem foi o brilhante polímata italiano do Renascimento que pintou a 'Mona Lisa' e fez esboços de invenções voadoras séculos antes de elas existirem?",
+                answers: [
+                    { text: "Michelangelo", correct: false },
+                    { text: "Galileu Galilei", correct: false },
+                    { text: "Leonardo da Vinci", correct: true },
+                    { text: "Rafael Sanzio", correct: false }
+                ]
+            }
+        ];
+
+        // Variáveis de estado do jogo
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let wrongAnswersList = [];
+
+        // Elementos do DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionTextElement = document.getElementById('question-text');
+        const answerButtonsElement = document.getElementById('answer-buttons');
+        const questionCounterElement = document.getElementById('question-counter');
+        const questionTopicElement = document.getElementById('question-topic');
+        const scoreDisplayElement = document.getElementById('score-display');
+        const progressBarElement = document.getElementById('progress-bar');
+        
+        const finalScoreElement = document.getElementById('final-score');
+        const resultMessageElement = document.getElementById('result-message');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackListElement = document.getElementById('feedback-list');
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            wrongAnswersList = [];
+            scoreDisplayElement.innerText = `Pontos: ${score}`;
+            
+            setNextQuestion();
+        }
+
+        function setNextQuestion() {
+            resetState();
+            if (currentQuestionIndex < questions.length) {
+                updateProgress();
+                showQuestion(questions[currentQuestionIndex]);
+            } else {
+                showResult();
+            }
+        }
+
+        function updateProgress() {
+            const progressPercentage = (currentQuestionIndex / questions.length) * 100;
+            progressBarElement.style.width = `${progressPercentage}%`;
+            questionCounterElement.innerText = `Pergunta ${currentQuestionIndex + 1} de ${questions.length}`;
+        }
+
+        function showQuestion(question) {
+            questionTextElement.innerText = question.question;
+            questionTopicElement.innerText = question.topic;
+            questionTopicElement.classList.remove('hidden'); 
+            
+            // Mistura as respostas (opcional, mas bom para quizzes)
+            const shuffledAnswers = [...question.answers].sort(() => Math.random() - 0.5);
+
+            shuffledAnswers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                // Estilos do botão via Tailwind
+                button.classList.add('w-full', 'text-left', 'p-4', 'rounded-lg', 'border-2', 'border-gray-200', 'hover:border-maya-gold', 'hover:bg-amber-50', 'transition-colors', 'font-semibold', 'text-gray-700', 'shadow-sm');
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                button.addEventListener('click', () => selectAnswer(answer, button));
+                answerButtonsElement.appendChild(button);
+            });
+        }
+
+        function resetState() {
+            while (answerButtonsElement.firstChild) {
+                answerButtonsElement.removeChild(answerButtonsElement.firstChild);
+            }
+        }
+
+        function selectAnswer(answer, selectedButton) {
+            const correct = answer.correct;
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            if (correct) {
+                score++;
+                scoreDisplayElement.innerText = `Pontos: ${score}`;
+                selectedButton.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+            } else {
+                selectedButton.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                // Salva o erro para a revisão no final
+                const correctAnswer = currentQuestion.answers.find(a => a.correct).text;
+                wrongAnswersList.push({
+                    question: currentQuestion.question,
+                    topic: currentQuestion.topic,
+                    userAnswer: answer.text,
+                    correctAnswer: correctAnswer
+                });
+            }
+
+            // Desabilita todos os botões e mostra qual era o correto
+            Array.from(answerButtonsElement.children).forEach(button => {
+                button.disabled = true;
+                button.classList.add('cursor-not-allowed', 'opacity-70');
+                if (button.dataset.correct === 'true') {
+                    button.classList.remove('border-gray-200', 'hover:border-maya-gold', 'hover:bg-amber-50');
+                    button.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                }
+            });
+
+            // Espera 1.5s antes de pular para a próxima pergunta
+            setTimeout(() => {
+                currentQuestionIndex++;
+                setNextQuestion();
+            }, 1500); 
+        }
+
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            progressBarElement.style.width = `100%`;
+            finalScoreElement.innerText = `${score} / ${questions.length}`;
+            
+            // Mensagem condicional baseada no desempenho
+            if (score === questions.length) {
+                resultMessageElement.innerText = "Perfeito! Você é um verdadeiro mestre da história global!";
+                resultMessageElement.className = "text-lg mb-8 italic text-green-600 font-semibold";
+            } else if (score >= questions.length / 2) {
+                resultMessageElement.innerText = "Muito bem! Sua expedição foi um sucesso, mas ainda há mistérios a descobrir.";
+                resultMessageElement.className = "text-lg mb-8 italic text-amber-600 font-semibold";
+            } else {
+                resultMessageElement.innerText = "A jornada foi dura. Estude os antigos manuscritos e tente novamente!";
+                resultMessageElement.className = "text-lg mb-8 italic text-red-600 font-semibold";
+            }
+
+            // Mostra o feedback de erros se houver
+            if (wrongAnswersList.length > 0) {
+                feedbackContainer.classList.remove('hidden');
+                feedbackListElement.innerHTML = '';
+                wrongAnswersList.forEach(item => {
+                    const feedbackItem = document.createElement('div');
+                    feedbackItem.classList.add('border-l-4', 'border-red-400', 'pl-3', 'py-2', 'bg-white', 'rounded', 'mb-2');
+                    feedbackItem.innerHTML = `
+                        <p class="text-sm font-semibold text-gray-800"><span class="text-maya-gold">[${item.topic}]</span> ${item.question}</p>
+                        <p class="text-sm text-red-600 line-through mt-1">Sua resposta: ${item.userAnswer}</p>
+                        <p class="text-sm text-green-700 font-bold mt-1">Correta: ${item.correctAnswer}</p>
+                    `;
+                    feedbackListElement.appendChild(feedbackItem);
+                });
+            } else {
+                feedbackContainer.classList.add('hidden');
+            }
+        }
+
+        function resetGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>

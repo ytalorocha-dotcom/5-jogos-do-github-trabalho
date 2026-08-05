@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Missão Verbos & Acentuação Gráfica</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap');
+    
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #2e1065 0%, #0f172a 100%);
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .option-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between items-center p-3 md:p-6">
+
+  <!-- Cabeçalho Principal -->
+  <header class="w-full max-w-3xl flex flex-col sm:flex-row justify-between items-center bg-slate-800/90 backdrop-blur border border-purple-500/30 p-4 rounded-2xl shadow-xl mb-4 gap-3">
+    <div class="flex items-center gap-3">
+      <div class="p-3 bg-purple-600 rounded-2xl text-2xl shadow-lg shadow-purple-500/30">📖</div>
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-300 bg-clip-text text-transparent">Missão Gramática</h1>
+        <p class="text-xs text-slate-300">Verbos, Lacunas & Acentuação Gráfica!</p>
+      </div>
+    </div>
+
+    <!-- Placar e Nível -->
+    <div class="flex items-center gap-3">
+      <div class="bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700 text-center">
+        <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Pontos</span>
+        <span id="score-text" class="text-amber-400 text-lg font-extrabold font-heading">0</span>
+      </div>
+      <div class="bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700 text-center">
+        <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Fase</span>
+        <span id="phase-badge" class="text-purple-300 text-lg font-extrabold font-heading">1 / 5</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal do Jogo -->
+  <main class="w-full max-w-3xl flex-1 flex flex-col justify-between bg-slate-800/60 backdrop-blur border border-slate-700/60 rounded-3xl p-5 md:p-8 shadow-2xl relative overflow-hidden">
+    
+    <!-- Tela Inicial de Boas-Vindas -->
+    <div id="start-screen" class="flex flex-col items-center text-center my-auto py-8">
+      <div class="text-6xl mb-4 animate-bounce">🎓</div>
+      <h2 class="text-2xl md:text-3xl font-bold text-purple-200 mb-2">Pronto para dominar a Gramática?</h2>
+      <p class="text-slate-300 text-sm md:text-base max-w-md mb-6">
+        Supere as 5 fases com quizzes, acentuação gráfica e preenchimento dinâmico de lacunas. Você receberá dicas e explicações detalhadas a cada resposta!
+      </p>
+      <button onclick="startGame()" class="px-8 py-3.5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-lg rounded-2xl shadow-lg shadow-purple-500/25 transition-all transform hover:scale-105 active:scale-95 font-heading">
+        Começar Desafio 🚀
+      </button>
+    </div>
+
+    <!-- Tela do Quiz / Lacunas -->
+    <div id="quiz-screen" class="hidden flex-1 flex flex-col justify-between">
+      
+      <!-- Cabeçalho da Fase e Progresso -->
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <span id="phase-title" class="text-xs font-bold uppercase tracking-wider text-purple-400 bg-purple-950/60 px-3 py-1 rounded-full border border-purple-500/30">
+            Fase 1: O que é verbo?
+          </span>
+          <span id="question-count" class="text-xs font-semibold text-slate-400">Pergunta 1 de 3</span>
+        </div>
+
+        <!-- Barra de Progresso da Fase -->
+        <div class="w-full bg-slate-900 rounded-full h-2.5 mb-6 overflow-hidden p-0.5 border border-slate-700">
+          <div id="progress-bar" class="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Pergunta / Texto com Lacuna -->
+        <div class="bg-slate-900/90 border border-slate-700/80 p-5 rounded-2xl mb-6 shadow-inner">
+          <span id="type-badge" class="text-[10px] font-bold uppercase tracking-widest text-pink-400 block mb-1">Múltipla Escolha</span>
+          <h3 id="question-text" class="text-lg md:text-xl font-semibold text-slate-100 leading-relaxed">
+            Carregando pergunta...
+          </h3>
+        </div>
+      </div>
+
+      <!-- Container para Entrada em Lacunas Texto -->
+      <div id="blank-input-container" class="hidden flex flex-col gap-3 mb-4">
+        <label for="blank-input" class="text-xs font-bold text-purple-300 uppercase tracking-wider">Digite a palavra correta (atenção aos acentos!):</label>
+        <div class="flex gap-2">
+          <input type="text" id="blank-input" placeholder="Digite sua resposta..." class="flex-1 px-4 py-3 bg-slate-900 border border-purple-500/50 rounded-xl text-white font-semibold focus:outline-none focus:ring-2 focus:ring-purple-400" autocomplete="off" />
+          <button id="submit-blank-btn" onclick="submitBlankAnswer()" class="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl font-heading transition">
+            Enviar
+          </button>
+        </div>
+      </div>
+
+      <!-- Opções de Resposta (Múltipla Escolha) -->
+      <div id="options-container" class="grid grid-cols-1 gap-3 mb-4">
+        <!-- Botões de opção gerados via JS -->
+      </div>
+
+      <!-- Caixa de Feedback (Aparece ao responder) -->
+      <div id="feedback-box" class="hidden p-4 rounded-2xl border transition-all my-2">
+        <div class="flex items-start gap-3">
+          <span id="feedback-icon" class="text-2xl">💡</span>
+          <div>
+            <h4 id="feedback-title" class="font-bold text-sm md:text-base font-heading">Explicação</h4>
+            <p id="feedback-text" class="text-xs md:text-sm mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <button id="next-btn" onclick="nextQuestion()" class="mt-3 w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-sm transition shadow-md font-heading">
+          Avançar ➔
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Tela de Transição de Fase -->
+    <div id="phase-complete-screen" class="hidden flex-col items-center text-center my-auto py-8">
+      <div class="text-5xl mb-3">🌟</div>
+      <h2 class="text-2xl font-bold text-purple-200 mb-2">Fase Concluída!</h2>
+      <p id="phase-complete-msg" class="text-slate-300 text-sm max-w-md mb-6"></p>
+      <button onclick="startNextPhase()" class="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl shadow-lg transition font-heading">
+        Ir para a Próxima Fase ➔
+      </button>
+    </div>
+
+    <!-- Tela do Resultado Final -->
+    <div id="result-screen" class="hidden flex-col items-center text-center my-auto py-6">
+      <div class="text-6xl mb-3">🏆</div>
+      <h2 class="text-2xl md:text-3xl font-bold text-purple-200 mb-1">Parabéns!</h2>
+      <p class="text-slate-300 text-sm mb-6">Você completou todas as fases de Gramática, Verbos e Acentuação!</p>
+
+      <div class="bg-slate-900/80 p-5 rounded-2xl border border-slate-700 max-w-xs w-full mb-6">
+        <span class="text-xs text-slate-400 uppercase font-bold block mb-1">Pontuação Final</span>
+        <span id="final-score" class="text-3xl font-extrabold text-amber-400 font-heading">0</span>
+        <span id="score-eval" class="text-xs text-purple-300 block mt-2 font-medium">Excelente conhecimento!</span>
+      </div>
+
+      <button onclick="startGame()" class="px-8 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold rounded-2xl shadow-lg transition font-heading">
+        Jogar Novamente 🔄
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="mt-4 text-center text-xs text-slate-400">
+    <p>Aprenda a identificar verbos, ações, estados, tempos, conjugações e acentuação gráfica de forma simples.</p>
+  </footer>
+
+  <script>
+    // Estrutura do jogo dividida em FASES com perguntas tradicionais, lacunas e acentuação gráfica
+    const phases = [
+      {
+        title: "Fase 1: Identificando o Verbo",
+        questions: [
+          {
+            type: "choice",
+            question: "Na frase 'Os alunos estudaram bastante para a prova', qual palavra é o verbo?",
+            options: [
+              { text: "alunos", correct: false, explanation: "'Alunos' é um substantivo que nomeia quem faz a ação." },
+              { text: "estudaram", correct: true, explanation: "Correto! 'Estudaram' é o verbo porque indica a ação praticada pelos alunos." },
+              { text: "bastante", correct: false, explanation: "'Bastante' é um advérbio que indica a intensidade do estudo." },
+              { text: "prova", correct: false, explanation: "'Prova' é um substantivo que dá nome ao exame." }
+            ]
+          },
+          {
+            type: "blank",
+            question: "Preencha a lacuna na frase: 'A menina [___] um bolo delicioso para a festa de aniversário.' (Dica: ação de fazer no passado)",
+            correctAnswers: ["fez", "preparou", "cozinhou", "assou"],
+            explanation: "Muito bem! O verbo 'fez' (ou 'preparou') indica a ação praticada pela menina no tempo passado."
+          },
+          {
+            type: "choice",
+            question: "Em qual das opções a palavra em destaque NÃO é um verbo?",
+            options: [
+              { text: "Ela canta no coral da escola.", correct: false, explanation: "Aqui 'canta' é verbo (ação de cantar)." },
+              { text: "O canto dos passarinhos é lindo.", correct: true, explanation: "Correto! 'Canto' nesta frase é um substantivo (acompanhado do artigo 'O')." },
+              { text: "Nós cantamos uma música nova.", correct: false, explanation: "'Cantamos' é a forma conjugada do verbo cantar." },
+              { text: "Eles cantarão no festival.", correct: false, explanation: "'Cantarão' é o verbo flexionado no futuro." }
+            ]
+          }
+        ]
+      },
+      {
+        title: "Fase 2: Ação, Estado e Fenômeno",
+        questions: [
+          {
+            type: "choice",
+            question: "Em qual frase o verbo expressa um FENÔMENO DA NATUREZA?",
+            options: [
+              { text: "O menino correu para casa.", correct: false, explanation: "'Correu' é uma ação física praticada pelo menino." },
+              { text: "Choveu muito forte ontem à noite.", correct: true, explanation: "Exato! 'Choveu' indica um fenômeno climático da natureza." },
+              { text: "A menina parecia muito feliz.", correct: false, explanation: "'Parecia' expressa um estado ou condição da menina." },
+              { text: "Nós compramos um livro útil.", correct: false, explanation: "'Compramos' é uma ação praticada pelas pessoas." }
+            ]
+          },
+          {
+            type: "blank",
+            question: "Complete a oração com o verbo de estado no presente: 'O aluno [___] calmo durante o exame.' (Dica: verbo ESTAR no presente)",
+            correctAnswers: ["está", "esta"],
+            explanation: "Exato! O verbo 'está' funciona como um verbo de ligação que descreve o estado temporário do aluno."
+          },
+          {
+            type: "choice",
+            question: "Na oração 'A criança permaneceu quieta', o verbo 'permaneceu' indica:",
+            options: [
+              { text: "Uma ação em movimento", correct: false, explanation: "Não há movimento corporal na frase." },
+              { text: "Um estado ou condição", correct: true, explanation: "Muito bem! 'Permanecer' funciona como verbo de ligação, mostrando o estado da criança." },
+              { text: "Um fenômeno da natureza", correct: false, explanation: "Fenômenos da natureza referem-se ao clima (chover, ventar)." },
+              { text: "Uma ordem direta", correct: false, explanation: "A frase está relatando um fato, não dando uma ordem." }
+            ]
+          }
+        ]
+      },
+      {
+        title: "Fase 3: Tempos Verbais (Passado, Presente e Futuro)",
+        questions: [
+          {
+            type: "blank",
+            question: "Preencha no FUTURO: 'Amanhã nós [___] para a praia bem cedo.' (Dica: verbo VIAJAR na 1ª pessoa do plural)",
+            correctAnswers: ["viajaremos"],
+            explanation: "Excelente! 'Viajaremos' é a forma correta do verbo viajar flexionado no futuro do presente."
+          },
+          {
+            type: "choice",
+            question: "Em qual das frases o verbo está flexionado no FUTURO?",
+            options: [
+              { text: "Eu estudei ontem à tarde.", correct: false, explanation: "'Estudei' está no passado (pretérito)." },
+              { text: "Nós viajaremos nas próximas férias.", correct: true, explanation: "Perfeito! 'Viajaremos' indica um fato que ainda vai acontecer." },
+              { text: "Eles brincam no parque agora.", correct: false, explanation: "'Brincam' indica uma ação no presente." },
+              { text: "Ana lia um livro interessante.", correct: false, explanation: "'Lia' é uma ação contínua no passado (pretérito imperfeito)." }
+            ]
+          },
+          {
+            type: "blank",
+            question: "Complete no PASSADO (pretérito perfeito): 'Ontem eu [___] um filme divertido.' (Dica: verbo ASSISTIR na 1ª pessoa do singular)",
+            correctAnswers: ["assisti"],
+            explanation: "Correto! 'Assisti' indica uma ação pontual e já finalizada no passado."
+          }
+        ]
+      },
+      {
+        title: "Fase 4: Modos Verbais e Infinitivo",
+        questions: [
+          {
+            type: "choice",
+            question: "Qual frase apresenta um verbo no MODO IMPERATIVO (ordem ou pedido)?",
+            options: [
+              { text: "Talvez ele venha amanhã.", correct: false, explanation: "'Venha' aqui expressa dúvida (modo subjuntivo)." },
+              { text: "Abra a porta devagar, por favor.", correct: true, explanation: "Correto! 'Abra' é uma instrução ou pedido direto." },
+              { text: "Nós gostamos de frutas.", correct: false, explanation: "'Gostamos' é uma certeza no modo indicativo." },
+              { text: "Eles caminharam bastante.", correct: false, explanation: "'Caminharam' relata um fato ocorrido no passado." }
+            ]
+          },
+          {
+            type: "blank",
+            question: "Escreva o verbo da frase na sua forma original de INFINITIVO: 'Ela CORREU até a escola.' -> Verbo no infinitivo: [___]",
+            correctAnswers: ["correr"],
+            explanation: "Perfeito! O infinitivo é a forma primitiva não conjugada do verbo (terminada em -ar, -er ou -ir)."
+          },
+          {
+            type: "choice",
+            question: "Assinale a opção que contém APENAS verbos no INFINITIVO:",
+            options: [
+              { text: "Correr, feliz, bonito.", correct: false, explanation: "'Feliz' e 'bonito' são adjetivos." },
+              { text: "Escrever, saltar, pensar.", correct: true, explanation: "Excelente! As três palavras são verbos em sua forma original no infinitivo." },
+              { text: "Rápido, falar, casa.", correct: false, explanation: "'Rápido' é adjetivo/advérbio e 'casa' é substantivo." },
+              { text: "Amar, grande, mesa.", correct: false, explanation: "'Grande' é adjetivo e 'mesa' é substantivo." }
+            ]
+          }
+        ]
+      },
+      {
+        title: "Fase 5: Regras de Acentuação Gráfica",
+        questions: [
+          {
+            type: "choice",
+            question: "Por que a palavra 'ÁRVORE' recebe acento gráfico?",
+            options: [
+              { text: "Porque é uma palavra oxítona.", correct: false, explanation: "Oxítonas têm a última sílaba tônica (ex: café, cipó)." },
+              { text: "Porque todas as palavras proparoxítonas devem ser acentuadas.", correct: true, explanation: "Correto! A regra de ouro da acentuação é: TODAS as proparoxítonas recebem acento na antepenúltima sílaba." },
+              { text: "Porque termina com a letra E.", correct: false, explanation: "A terminação E só gera acento em oxítonas ou monossílabos tónicos." },
+              { text: "Porque é um verbo no passado.", correct: false, explanation: "'Árvore' é um substantivo comum." }
+            ]
+          },
+          {
+            type: "blank",
+            question: "Complete a lacuna com a palavra acentuada corretamente: 'O [___] de transporte público passou no horário.' (Dica: veículo grande de passageiros)",
+            correctAnswers: ["ônibus", "onibus"],
+            explanation: "Muito bem! 'Ônibus' é proparoxítona (ô-ni-bus), por isso leva acento circunflexo na antepenúltima sílaba."
+          },
+          {
+            type: "choice",
+            question: "Qual das seguintes palavras oxítonas DEVE receber acento gráfico?",
+            options: [
+              { text: "Caju", correct: false, explanation: "Oxítonas terminadas em U não levam acento (ex: caju, urubu)." },
+              { text: "Café", correct: true, explanation: "Correto! Acentuam-se as oxítonas terminadas em A, E e O (seguidas ou não de S)." },
+              { text: "Amor", correct: false, explanation: "Oxítonas terminadas em R não levam acento." },
+              { text: "Papel", correct: false, explanation: "Oxítonas terminadas em L não são acentuadas." }
+            ]
+          },
+          {
+            type: "blank",
+            question: "Digite a forma correta com acento do plural da palavra 'Hífen': 'Os professores usam [___] para unir palavras.'",
+            correctAnswers: ["hífens", "hifens"],
+            explanation: "Atenção especial! A palavra 'hífen' (no singular) leva acento, mas o plural 'hifens' NÃO leva acento porque é paroxítona terminada em -ENS."
+          },
+          {
+            type: "choice",
+            question: "Com o Novo Acordo Ortográfico, qual palavra PERDEU o acento circunflexo no hiato duplo?",
+            options: [
+              { text: "Vôo (agora se escreve 'Voo')", correct: true, explanation: "Exato! O acento no duplo 'O' (voo, enjoo) e no duplo 'E' (veem, leem) foi abolido pelo Novo Acordo." },
+              { text: "Saúde", correct: false, explanation: "'Saúde' mantém o acento no 'U' tônico que forma hiato com a vogal anterior." },
+              { text: "Tênis", correct: false, explanation: "'Tênis' é paroxítona terminada em -IS e mantém o acento." },
+              { text: "Lápis", correct: false, explanation: "'Lápis' é paroxítona terminada em -IS e mantém o acento." }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // Variáveis do Estado do Jogo
+    let currentPhaseIndex = 0;
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    // Elementos DOM
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const phaseCompleteScreen = document.getElementById("phase-complete-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    const phaseBadge = document.getElementById("phase-badge");
+    const phaseTitle = document.getElementById("phase-title");
+    const questionCount = document.getElementById("question-count");
+    const progressBar = document.getElementById("progress-bar");
+    const scoreText = document.getElementById("score-text");
+
+    const typeBadge = document.getElementById("type-badge");
+    const questionText = document.getElementById("question-text");
+    const optionsContainer = document.getElementById("options-container");
+    const blankInputContainer = document.getElementById("blank-input-container");
+    const blankInput = document.getElementById("blank-input");
+    const submitBlankBtn = document.getElementById("submit-blank-btn");
+
+    const feedbackBox = document.getElementById("feedback-box");
+    const feedbackIcon = document.getElementById("feedback-icon");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackText = document.getElementById("feedback-text");
+
+    function startGame() {
+      currentPhaseIndex = 0;
+      currentQuestionIndex = 0;
+      score = 0;
+
+      scoreText.textContent = score;
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      phaseCompleteScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      answered = false;
+      feedbackBox.classList.add("hidden");
+      blankInput.value = "";
+      blankInput.disabled = false;
+      submitBlankBtn.disabled = false;
+
+      const phase = phases[currentPhaseIndex];
+      const q = phase.questions[currentQuestionIndex];
+
+      phaseBadge.textContent = `${currentPhaseIndex + 1} / ${phases.length}`;
+      phaseTitle.textContent = phase.title;
+      questionCount.textContent = `Pergunta ${currentQuestionIndex + 1} de ${phase.questions.length}`;
+
+      // Atualiza barra de progresso
+      const progressPct = ((currentQuestionIndex) / phase.questions.length) * 100;
+      progressBar.style.width = `${progressPct}%`;
+
+      questionText.textContent = q.question;
+
+      if (q.type === "choice") {
+        typeBadge.textContent = "Múltipla Escolha";
+        blankInputContainer.classList.add("hidden");
+        optionsContainer.classList.remove("hidden");
+        renderOptions(q);
+      } else if (q.type === "blank") {
+        typeBadge.textContent = "Preenchimento de Lacuna";
+        optionsContainer.classList.add("hidden");
+        blankInputContainer.classList.remove("hidden");
+        blankInput.focus();
+      }
+    }
+
+    function renderOptions(q) {
+      optionsContainer.innerHTML = "";
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn w-full text-left p-4 rounded-xl bg-slate-700/70 hover:bg-slate-600/90 border border-slate-600 text-slate-100 font-semibold text-sm md:text-base flex items-center gap-3";
+        
+        const letter = document.createElement("span");
+        letter.className = "w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-bold text-purple-300";
+        letter.textContent = String.fromCharCode(65 + idx);
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = opt.text;
+
+        btn.appendChild(letter);
+        btn.appendChild(textSpan);
+        btn.onclick = () => selectOption(idx);
+
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function selectOption(index) {
+      if (answered) return;
+      answered = true;
+
+      const phase = phases[currentPhaseIndex];
+      const q = phase.questions[currentQuestionIndex];
+      const selectedOpt = q.options[index];
+
+      const buttons = optionsContainer.querySelectorAll(".option-btn");
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (q.options[idx].correct) {
+          btn.className = "option-btn w-full text-left p-4 rounded-xl bg-emerald-900/80 border-2 border-emerald-500 text-emerald-100 font-bold text-sm md:text-base flex items-center gap-3";
+        } else if (idx === index) {
+          btn.className = "option-btn w-full text-left p-4 rounded-xl bg-rose-900/80 border-2 border-rose-500 text-rose-100 font-bold text-sm md:text-base flex items-center gap-3";
+        } else {
+          btn.className = "option-btn w-full text-left p-4 rounded-xl bg-slate-800/40 border border-slate-700 text-slate-500 opacity-50 text-sm md:text-base flex items-center gap-3";
+        }
+      });
+
+      showFeedback(selectedOpt.correct, selectedOpt.explanation);
+    }
+
+    function submitBlankAnswer() {
+      if (answered) return;
+      const userVal = blankInput.value.trim().toLowerCase();
+      if (!userVal) return;
+
+      answered = true;
+      blankInput.disabled = true;
+      submitBlankBtn.disabled = true;
+
+      const phase = phases[currentPhaseIndex];
+      const q = phase.questions[currentQuestionIndex];
+
+      const isCorrect = q.correctAnswers.some(ans => ans.toLowerCase() === userVal);
+      const explanation = isCorrect ? q.explanation : `A resposta esperada era "${q.correctAnswers[0]}". ${q.explanation}`;
+
+      showFeedback(isCorrect, explanation);
+    }
+
+    function showFeedback(isCorrect, explanation) {
+      feedbackBox.classList.remove("hidden");
+      if (isCorrect) {
+        score += 100;
+        scoreText.textContent = score;
+
+        feedbackBox.className = "p-4 rounded-2xl border transition-all my-2 bg-emerald-950/90 border-emerald-500/50 text-emerald-200";
+        feedbackIcon.textContent = "✅";
+        feedbackTitle.textContent = "Resposta Correta!";
+        feedbackTitle.className = "font-bold text-sm md:text-base font-heading text-emerald-300";
+      } else {
+        feedbackBox.className = "p-4 rounded-2xl border transition-all my-2 bg-rose-950/90 border-rose-500/50 text-rose-200";
+        feedbackIcon.textContent = "❌";
+        feedbackTitle.textContent = "Atenção! Não foi dessa vez.";
+        feedbackTitle.className = "font-bold text-sm md:text-base font-heading text-rose-300";
+      }
+      feedbackText.textContent = explanation;
+    }
+
+    function nextQuestion() {
+      const phase = phases[currentPhaseIndex];
+      currentQuestionIndex++;
+
+      if (currentQuestionIndex < phase.questions.length) {
+        loadQuestion();
+      } else {
+        quizScreen.classList.add("hidden");
+        
+        if (currentPhaseIndex + 1 < phases.length) {
+          document.getElementById("phase-complete-msg").textContent = 
+            `Você concluiu a ${phase.title}! Prepare-se para o próximo nível.`;
+          phaseCompleteScreen.classList.remove("hidden");
+        } else {
+          finishGame();
+        }
+      }
+    }
+
+    function startNextPhase() {
+      currentPhaseIndex++;
+      currentQuestionIndex = 0;
+      phaseCompleteScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function finishGame() {
+      resultScreen.classList.remove("hidden");
+      document.getElementById("final-score").textContent = score;
+
+      const evalText = document.getElementById("score-eval");
+      if (score >= 1200) {
+        evalText.textContent = "Incrível! Você é um mestre da Gramática e Acentuação! 🏆";
+      } else if (score >= 800) {
+        evalText.textContent = "Muito bem! Bom conhecimento gramatical! 👍";
+      } else {
+        evalText.textContent = "Bom esforço! Jogue novamente para praticar mais! 📚";
+      }
+    }
+
+    // Suporte ao pressionar ENTER na resposta de lacuna
+    blankInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        if (!answered) {
+          submitBlankAnswer();
+        } else if (!feedbackBox.classList.contains("hidden")) {
+          nextQuestion();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
